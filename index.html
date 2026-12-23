@@ -1,141 +1,49 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>لوحة العقارات</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--bg:#f5f7f8;--panel:#fff;--panel-2:#f8faf9;--ink:#17231f;--muted:#77847e;--line:#e5ebe7;--brand:#176b52;--brand-2:#e8f3ee;--accent:#c28a45;--red:#c65c54;--shadow:0 8px 28px rgba(20,45,34,.045)}
-:root[data-theme=dark]{color-scheme:dark;--bg:#101815;--panel:#18221e;--panel-2:#1d2a24;--ink:#edf4ef;--muted:#9baaa1;--line:#2a3931;--brand:#62b894;--brand-2:#20392e;--accent:#d9aa68;--red:#e17d73;--shadow:0 10px 32px rgba(0,0,0,.18)}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,"IBM Plex Sans Arabic",sans-serif;font-size:13px;color:var(--ink);background:var(--bg);min-height:100vh}button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 13px;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}button:hover{border-color:var(--brand);transform:translateY(-1px)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}input,select{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:11px 12px;width:100%}
-header{height:72px;padding:0 clamp(16px,3vw,36px);display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);background:var(--panel)}header h1{font-size:17px;font-weight:800;margin:0;flex:1;letter-spacing:-.3px}header button{padding:8px 12px;color:var(--muted)}main{max-width:1440px;margin:0 auto;padding:26px clamp(14px,3vw,36px) 44px}
-#login{width:min(420px,100%);margin:7vh auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px;box-shadow:var(--shadow)}#login:before{content:'PROPERTY DESK';display:block;direction:ltr;text-align:center;color:var(--brand);font-size:11px;letter-spacing:2px;font-weight:800;margin:2px 0 24px}#login label{display:block;margin:0 0 16px;color:var(--muted);font-size:12px}#login label span{display:block;margin-bottom:8px}#login input{margin-top:0}.go{position:relative;overflow:hidden;background:var(--brand);border:1px solid color-mix(in srgb,var(--brand),white 15%);color:#fff;font-weight:700;box-shadow:0 5px 16px color-mix(in srgb,var(--brand),transparent 72%)}.go:hover{background:var(--brand);box-shadow:0 7px 22px color-mix(in srgb,var(--brand),transparent 62%)}#login .go{width:100%;padding:12px 16px;border-radius:10px}#login .go:after{content:'';position:absolute;top:-80%;left:-45%;width:35%;height:260%;transform:rotate(24deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transition:left .55s}#login .go:hover:after{left:120%}
-#app{display:grid;grid-template-columns:220px minmax(0,1fr);gap:26px;align-items:start}#tabs{position:sticky;top:18px;display:flex;flex-direction:column;gap:5px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}#tabs:before{content:'WORKSPACE';direction:ltr;text-align:left;font-size:10px;letter-spacing:1.6px;color:var(--muted);font-weight:800;padding:5px 10px 12px}#tabs button{text-align:right;border:0;background:transparent;color:var(--muted);padding:11px 12px;border-radius:8px}#tabs button:hover{background:var(--panel-2);transform:none}#tabs button.on{background:var(--brand-2);color:var(--brand);font-weight:800}#dashboard{min-width:0}#overview-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 18px}#overview-head h2{margin:0 0 5px;font-size:21px;letter-spacing:-.5px}#overview-head p{margin:0;color:var(--muted);font-size:12px}#bento{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 16px}#bento div{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px;box-shadow:var(--shadow);color:var(--muted);font-size:11px}#bento b{display:block;color:var(--ink);font-size:26px;font-weight:800;line-height:1.3;margin-bottom:7px;font-variant-numeric:tabular-nums}#bento div:first-child{border-top:2px solid var(--brand)}
-#charts{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(240px,1fr);gap:12px;margin-bottom:22px}.chart-card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:var(--shadow)}.chart-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}.chart-head strong{font-size:13px}.chart-head span{font-size:10px;color:var(--muted)}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:8px}.legend-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;background:var(--brand)}.legend-dot.alt{background:var(--accent)}.plot{width:100%;height:auto;min-height:150px;display:block;overflow:visible}.chart-legend{gap:18px}.chart-head strong{font-weight:650}.chart-empty{height:145px;display:grid;place-items:center;color:var(--muted);font-size:11px}.donut-wrap{display:flex;align-items:center;gap:20px;min-height:145px}.donut{width:126px;height:126px;border-radius:50%;position:relative;flex:none;background:conic-gradient(var(--brand) var(--pct),var(--line) 0)}.donut:after{content:'';position:absolute;inset:15px;border-radius:50%;background:var(--panel)}.donut-center{position:absolute;inset:0;z-index:1;display:grid;place-content:center;text-align:center;font-size:20px;font-weight:800}.donut-center small{font-size:9px;color:var(--muted);font-weight:500}.donut-legend{display:grid;gap:11px;font-size:11px;color:var(--muted)}.donut-legend b{color:var(--ink);margin-right:5px}
-#work-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}#q{max-width:340px;margin-right:auto;background:var(--panel)}#add p{display:none}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.row{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:var(--shadow);min-width:0}.row b{display:block;font-size:13px;line-height:1.7}.row p{color:var(--muted);overflow-wrap:anywhere;margin:8px 0 12px;font-size:11px;line-height:1.9}.price{display:inline-block;margin-top:9px;color:var(--brand);font-weight:800;font-size:15px}.acts{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.acts button{font-size:11px;padding:7px 10px}.acts .go{background:var(--brand);color:white}#msg{color:var(--red);font-size:12px}dialog{width:min(540px,94vw);border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--ink);padding:22px;box-shadow:0 24px 80px #0003}dialog::backdrop{background:#08120e80;backdrop-filter:blur(3px)}dialog label{display:block;margin:0 0 13px;color:var(--muted);font-size:11px}dialog label>*{display:block;margin-top:6px}dialog button{margin-top:6px}
-@media(max-width:1050px){#bento{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){#app{grid-template-columns:1fr;gap:15px}#tabs{position:static;flex-direction:row;overflow:auto;padding:8px}#tabs:before{display:none}#tabs button{white-space:nowrap}#charts{grid-template-columns:1fr}#overview-head h2{font-size:18px}}@media(max-width:480px){header{height:62px}main{padding:16px 12px 30px}#bento{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#bento div{padding:12px}#bento b{font-size:22px}#bento div:last-child{grid-column:span 2}#login{margin:4vh auto;padding:22px}#work-head{align-items:stretch}#q{max-width:none;order:2;flex-basis:100%}}
-
-:lang(ar) body,:lang(ar) button,:lang(ar) input,:lang(ar) select,:lang(ar) dialog{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
-:lang(en) body,:lang(en) button,:lang(en) input,:lang(en) select,:lang(en) dialog{font-family:Inter,system-ui,sans-serif}
-:lang(en) header h1,:lang(en) #overview-head h2,:lang(en) .chart-head strong{font-family:"Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.035em}
-:lang(en) #tabs:before{font-family:Inter,sans-serif;letter-spacing:.09em}
-#overview-head h2{font-weight:650;letter-spacing:-.04em}
-#bento div{font-size:12px;line-height:1.55}
-#bento b{letter-spacing:-.045em}
-.chart-card,.row,#tabs,#login{box-shadow:0 2px 10px rgba(20,45,34,.025)}
-button{font-weight:500}
-.go{font-weight:600;box-shadow:none}
-.go:hover{box-shadow:0 3px 12px color-mix(in srgb,var(--brand),transparent 82%)}
-#login .go{letter-spacing:.005em}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-</style></head><body>
-<header><h1 id="title"></h1><button id="lang"></button><button id="theme">◐</button><button id="bot" hidden></button><button id="reload" hidden>تحديث</button><button id="out" hidden>خروج</button></header>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://itzzzmaro.app.n8n.cloud; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة العقارات</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&amp;family=Readex+Pro:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <button id="bot" type="button" hidden></button>
+  <button id="reload" type="button" hidden></button>
+  <button id="lang" type="button"></button>
+  <button id="theme" type="button" data-t="المظهر|Theme"></button>
+  <button id="out" type="button" hidden></button>
+</header>
 <main>
-<form id="login" class="row"><label><span data-t="رابط الربط|Webhook endpoint"></span><input id="url" dir="ltr" value="https://itzzzmaro.app.n8n.cloud/webhook/real-estate-dashboard" required></label><label><span data-t="كلمة المرور|Access key"></span><input id="key" type="password" required></label><button class="go" data-t="تسجيل الدخول|Sign in"></button></form>
-<p id="msg" role="status"></p>
-<section id="app" hidden><nav id="tabs"></nav><div id="dashboard"><div id="overview-head"><div><h2 data-t="نظرة عامة|Overview"></h2><p data-t="ملخص حركة الوحدات والطلبات|A summary of listings and requests"></p></div></div><div id="bento"></div><div id="charts"></div><div id="work-head"><div id="add"></div><input id="q"></div><div id="list"></div></div></section>
+  <form id="login" autocomplete="off">
+    <h2 data-t="دخول المدير|Manager sign in"></h2>
+    <label for="key" data-t="كلمة المرور|Access key"></label>
+    <input id="key" type="password" autocomplete="current-password" minlength="8" required>
+    <button class="go" data-t="دخول|Sign in"></button>
+  </form>
+  <p id="msg" role="status"></p>
+  <div id="app" hidden>
+    <nav id="tabs"></nav>
+    <section id="dashboard">
+      <div id="bento"></div>
+      <div id="charts"></div>
+      <div id="work-head"><input id="q" type="search"><div id="add"></div></div>
+      <div id="list"></div>
+    </section>
+  </div>
 </main>
-<dialog id="dlg"><form method="dialog" id="f"><div id="fields"></div><button class="go" value="save" data-t="حفظ|Save"></button> <button value="x" formnovalidate data-t="إلغاء|Cancel"></button></form></dialog>
-<script>
-const $=id=>document.getElementById(id);
-const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-let lang=pref('re-lang')||'ar';
-const t=(a,e)=>lang==='ar'?a:e;
-const EN_LABEL={deal_type:'Listing type',property_type:'Property type',city:'City',area:'Area',price:'Price',price_period:'Billing period',price_unit:'Price basis',currency:'Currency',size_sqm:'Area (m²)',bedrooms:'Bedrooms',furnished:'Furnished',features:'Features',contact_name:'Contact name',contact_phone:'Contact number',status:'Status',Status:'Status',Name:'Tenant name',Unit:'Property',Budget:'Budget',Requirements:'Requirements',Preferred_Time:'Preferred viewing time',Owner_Name:'Owner name',Project:'Project',Property_Type:'Property type',Area:'Area (m²)',Rooms:'Bedrooms',Floor:'Floor',Price:'Asking price',Condition:'Condition',Location_Link:'Location'};
-const lbl=k=>lang==='ar'?(L[k]||k):(EN_LABEL[k]||k.replace(/_/g,' '));
-const EN={'جديد':'New','تم التواصل':'Contacted','معاينة':'Viewing scheduled','تم الاتفاق':'Agreed','منقولة':'Moved','محذوف':'Archived','rent_offer':'For rent','sale_offer':'For sale','rent_request':'Rental inquiry','buy_request':'Purchase inquiry','monthly':'Per month','weekly':'Per week','daily':'Per day','yearly':'Per year','total':'Total price','per_sqm':'Per m²','per_sqft':'Per sq. ft.','unknown':'Not specified','new':'New','removed':'Archived'};
-const opt=x=>lang==='ar'?(AR[x]||x):(EN[x]||x.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
-function shell(){document.documentElement.lang=lang;document.documentElement.dir=t('rtl','ltr');
-  $('title').textContent=document.title=t('لوحة العقارات','Property Desk');$('lang').textContent=t('English','عربي');
-  $('q').placeholder=t('ابحث في السجلات','Search listings and inquiries…');$('reload').textContent=t('تحديث','Refresh data');$('out').textContent=t('خروج','Sign out');
-  document.querySelectorAll('[data-t]').forEach(n=>n.textContent=n.dataset.t.split('|')[lang==='ar'?0:1])}
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const F={Listings:['deal_type','property_type','city','area','price','price_period','price_unit','currency','size_sqm','bedrooms','furnished','features','contact_name','contact_phone','status'],
-Tenant_Requests:['Name','Unit','Budget','Requirements','Preferred_Time','Status'],
-Owner_Listings:['Owner_Name','Project','Property_Type','Area','Rooms','Floor','Price','Condition','Location_Link','Preferred_Time','Status']};
-const L={deal_type:'نوع العرض',property_type:'نوع الوحدة',city:'المدينة',area:'المنطقة / المساحة',price:'السعر',price_period:'الفترة',price_unit:'وحدة السعر',currency:'العملة',size_sqm:'المساحة م²',bedrooms:'الغرف',furnished:'مفروش',features:'المميزات',contact_name:'اسم التواصل',contact_phone:'رقم التواصل',status:'الحالة',Status:'الحالة',Name:'الاسم',Unit:'الوحدة',Budget:'الميزانية',Requirements:'المطلوب',Preferred_Time:'الميعاد',Owner_Name:'المالك',Project:'المشروع',Property_Type:'نوع الوحدة',Area:'المساحة',Rooms:'الغرف',Floor:'الدور',Price:'السعر',Condition:'حالة الوحدة',Location_Link:'اللوكيشن'};
-const O={deal_type:['rent_offer','sale_offer','rent_request','buy_request'],price_period:['monthly','weekly','daily','yearly','total','unknown'],price_unit:['total','per_sqm','per_sqft'],status:['new','removed'],Status:['جديد','تم التواصل','معاينة','تم الاتفاق','منقولة','محذوف']};
-const AR={rent_offer:'للإيجار',sale_offer:'للبيع',rent_request:'طلب إيجار',buy_request:'طلب شراء'};
-const offer=r=>/_offer$/.test(r.deal_type);
-const T=[['units',['الوحدات','Listings'],'Listings',d=>d.listings.filter(offer)],['groups',['إعلانات الجروبات','Group listings'],'Listings',d=>d.listings.filter(r=>r.source_group!=='manager')],['tenants',['طلبات المستأجرين','Tenant inquiries'],'Tenant_Requests',d=>d.tenants],['owners',['وحدات الملاك','Owner properties'],'Owner_Listings',d=>d.owners]];
-let D,tab=0,cfg={},shown=[];
-const get=()=>{try{return JSON.parse(localStorage.getItem('re-dash'))}catch(e){return null}};
-const save=v=>{try{localStorage.setItem('re-dash',JSON.stringify(v))}catch(e){}};
-async function api(body){
-  const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'application/json','x-dashboard-key':cfg.key},body:JSON.stringify(body)});
-  if(r.status===401||r.status===403)throw Error(t('كلمة المرور غير صحيحة','That access key is not correct.'));
-  const j=await r.json().catch(()=>null);
-  if(!r.ok||!j)throw Error(j&&j.message||t('السيرفر مردش، راجع سجل التنفيذ في n8n','The server did not respond. Check the n8n execution log.'));
-  return j;
-}
-let busy=false;
-async function run(body){
-  if(busy)return;busy=true;$('msg').textContent=t('جاري التنفيذ...','Loading your workspace…');
-  try{
-    if(body)await api(body);
-    D=await api({action:'load'});save(cfg);
-    $('login').hidden=true;['app','reload','out','bot'].forEach(i=>$(i).hidden=false);$('msg').textContent='';draw();
-  }catch(e){$('msg').textContent=e.message}
-  busy=false;
-}
-function draw(){
-  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
-  const isToday=v=>{const d=new Date(v);return!isNaN(d)&&d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})===today};
-  const n=(a,k)=>a.filter(r=>isToday(r[k])).length;
-  const active=D.listings.filter(r=>offer(r)&&r.status!=='removed').length;
-  const removed=D.listings.filter(r=>r.status==='removed').length;
-  $('bento').innerHTML=[[n(D.listings,'message_time'),t('إعلانات النهارده','Listings added today')],[n(D.tenants,'Timestamp'),t('طلبات النهارده','New inquiries today')],[n(D.owners,'Timestamp'),t('وحدات ملاك النهارده','Owner submissions today')],[active,t('وحدات معروضة','Active listings')],[D.listings.length+D.tenants.length+D.owners.length,t('إجمالي السجلات','Total records')]].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
-  $('bot').textContent=D.bot&&D.bot.Value==='Active'?t('● البوت شغال','● Automation active'):t('○ البوت واقف','○ Automation paused');
-  $('tabs').innerHTML=T.map((x,i)=>`<button data-tab="${i}" class="${i===tab?'on':''}">${t(...x[1])} <span>(${x[3](D).length})</span></button>`).join('');
-  // Charts are calculated only from records returned by the live dashboard API.
-  const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d});
-  const countOn=(arr,key,d)=>arr.filter(r=>{const x=new Date(r[key]);return !isNaN(x)&&x.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})===d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}).length;
-  const ads=days.map(d=>countOn(D.listings,'message_time',d));
-  const reqs=days.map(d=>countOn(D.tenants,'Timestamp',d)+countOn(D.owners,'Timestamp',d));
-  const max=Math.max(1,...ads,...reqs), W=620,H=176, pad=24;
-  const pts=a=>a.map((v,i)=>`${pad+i*(W-2*pad)/6},${H-pad-(v/max)*(H-2*pad)}`).join(' ');
-  const labels=days.map(d=>d.toLocaleDateString(lang==='ar'?'ar-EG':'en-US',{weekday:'short',timeZone:'Africa/Cairo'}));
-  const hasTrend=ads.some(Boolean)||reqs.some(Boolean);
-  const trend=hasTrend?`<svg class="plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('الإعلانات والطلبات خلال آخر سبعة أيام','Listings and inquiries over the last seven days')}">${[0,1,2,3].map(i=>`<line x1="${pad}" y1="${pad+i*(H-2*pad)/3}" x2="${W-pad}" y2="${pad+i*(H-2*pad)/3}" stroke="var(--line)" stroke-dasharray="3 5"/>`).join('')}<polyline points="${pts(ads)}" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/> <polyline points="${pts(reqs)}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${ads.map((v,i)=>`<circle cx="${pad+i*(W-2*pad)/6}" cy="${H-pad-(v/max)*(H-2*pad)}" r="3.5" fill="var(--brand)"/>`).join('')}${reqs.map((v,i)=>`<circle cx="${pad+i*(W-2*pad)/6}" cy="${H-pad-(v/max)*(H-2*pad)}" r="3.5" fill="var(--accent)"/>`).join('')}${labels.map((v,i)=>`<text x="${pad+i*(W-2*pad)/6}" y="${H-3}" text-anchor="middle" font-size="10" fill="var(--muted)">${v}</text>`).join('')}</svg>`:`<div class="chart-empty">${t('هتظهر الحركة هنا لما تبدأ البيانات توصل','Activity will appear here once you have listings and inquiries')}</div>`;
-  const total=active+removed,pct=total?Math.round(active/total*100):0;
-  const types=[['rent_offer',t('للإيجار','For rent')],['sale_offer',t('للبيع','For sale')]];
-  const typeRows=types.map(([key,name])=>[name,D.listings.filter(r=>r.deal_type===key&&r.status!=='removed').length]);
-  $('charts').innerHTML=`<div class="chart-card"><div class="chart-head"><strong>${t('حركة الإعلانات والطلبات','Listing & inquiry activity')}</strong><span>${t('آخر 7 أيام','Last 7 days')}</span></div>${trend}<div class="chart-legend"><span><i class="legend-dot"></i>${t('الإعلانات','Listings')}</span><span><i class="legend-dot alt"></i>${t('الطلبات','Inquiries')}</span></div></div><div class="chart-card"><div class="chart-head"><strong>${t('حالة الوحدات','Listing status')}</strong><span>${t('حسب السجلات الحالية','Current data')}</span></div>${total?`<div class="donut-wrap"><div class="donut" style="--pct:${pct}%"><div class="donut-center">${pct}%<small>${t('نشطة','Active')}</small></div></div><div class="donut-legend"><div>${t('وحدات معروضة','Active listings')} <b>${active}</b></div><div>${t('مزالة','Archived')} <b>${removed}</b></div><div>${t('للإيجار','For rent')} <b>${typeRows[0][1]}</b></div><div>${t('للبيع','For sale')} <b>${typeRows[1][1]}</b></div></div></div>`:`<div class="chart-empty">${t('لا توجد وحدات لعرض توزيعها','No listings to show yet')}</div>`}</div>`;
-  $('add').innerHTML=tab===0?`<button class="go" data-do="add">${t('＋ إضافة وحدة','＋ Add unit')}</button>`:'';
-  const sheet=T[tab][2],q=$('q').value.trim();
-  shown=T[tab][3](D).slice().reverse().filter(r=>!q||Object.values(r).join(' ').includes(q)).slice(0,100);
-  $('list').innerHTML=shown.map((r,i)=>{
-    let h,p,price,gone;
-    if(sheet==='Listings'){h=`${opt(String(r.deal_type||''))} · ${r.property_type||''} · ${r.area||''}`;price=[r.price,r.currency,r.price_period,r.price_unit].join(' ');p=[r.size_sqm&&r.size_sqm+t(' م²',' m²'),r.bedrooms&&r.bedrooms+t(' غرف',' rooms'),r.features,r.contact_name,r.contact_phone,tab===1&&r.raw_text].filter(Boolean).join(t('، ',', '));gone=r.status==='removed'}
-    else{h=sheet==='Tenant_Requests'?`${r.Name||''} · ${r.Unit||''}`:`${r.Owner_Name||''} · ${r.Project||''}`;price=sheet==='Tenant_Requests'?r.Budget:r.Price;p=F[sheet].slice(2).map(k=>r[k]&&lbl(k)+': '+(k==='Status'?opt(String(r[k])):r[k])).filter(Boolean).join('، ')+` (${r.wa_id||''} ${r.Timestamp||''})`;gone=r.Status==='محذوف'}
-    return`<article class="row"><b>${esc(h)}</b><span class="price">${esc(price)}</span><p>${esc(p)}</p><div class="acts"><button data-do="edit" data-i="${i}">${t('تعديل','Edit')}</button><button data-do="del" data-i="${i}">${gone?t('إرجاع','Restore'):t('شيل','Archive')}</button>${sheet==='Owner_Listings'&&r.Status!=='منقولة'?`<button data-do="move" data-i="${i}">${t('انقل للوحدات المعروضة','Add to listings')}</button>`:''}</div></article>`}).join('')||`<p>${t('مفيش بيانات هنا','No records found')}</p>`;
-}
-function form(sheet,val,done){
-  $('fields').innerHTML=F[sheet].map(k=>{const v=String(val[k]??'');
-    if(O[k]){const o=v&&!O[k].includes(v)?[v,...O[k]]:O[k];return`<label>${lbl(k)}<select name="${k}">${o.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(opt(x))}</option>`).join('')}</select></label>`}
-    return`<label>${lbl(k)}<input name="${k}" value="${esc(v)}"></label>`}).join('');
-  $('dlg').returnValue='';
-  $('dlg').onclose=()=>{if($('dlg').returnValue==='save')done(Object.fromEntries(new FormData($('f'))))};
-  $('dlg').showModal();
-}
-const upd=(sheet,r,data)=>({action:'update',sheet,row:r.row_number,orig:r,data});
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b||!D)return;
-  if(b.dataset.tab){tab=+b.dataset.tab;draw();return}
-  const sheet=T[tab][2],r=shown[b.dataset.i],act=b.dataset.do;
-  if(act==='add')form('Listings',{deal_type:'rent_offer',price_period:'monthly',price_unit:'total',status:'new'},data=>run({action:'add',sheet:'Listings',data}));
-  if(act==='edit')form(sheet,r,data=>{const changed={};for(const k in data)if(data[k]!==String(r[k]??''))changed[k]=data[k];if(Object.keys(changed).length)run(upd(sheet,r,changed))});
-  if(act==='del'){const k=sheet==='Listings'?'status':'Status',on=sheet==='Listings'?'removed':'محذوف',off=sheet==='Listings'?'new':'جديد';if(confirm(r[k]===on?t('ترجعها؟','Restore this listing?'):t('تشيلها؟','Archive this listing?')))run(upd(sheet,r,{[k]:r[k]===on?off:on}))}
-  if(act==='move')form('Listings',{deal_type:'rent_offer',price_period:'monthly',price_unit:'total',status:'new',property_type:r.Property_Type,area:r.Project,price:r.Price,size_sqm:r.Area,bedrooms:r.Rooms,features:[r.Condition,r.Floor&&'الدور '+r.Floor,r.Location_Link].filter(Boolean).join('، '),contact_name:r.Owner_Name,contact_phone:r.wa_id},async data=>{
-    if(busy)return;
-    try{await api({action:'add',sheet:'Listings',data});await run(upd(sheet,r,{Status:'منقولة'}))}catch(err){$('msg').textContent=err.message}});
-  if(b.id==='bot'&&D.bot&&confirm(t('تغير حالة البوت؟','Change automation status?')))run(upd('Settings',D.bot,{Value:D.bot.Value==='Active'?'Paused':'Active'}));
-  if(b.id==='reload')run();
-  if(b.id==='out'){save(null);location.reload()}
-});
-$('lang').onclick=()=>{lang=t('en','ar');pref('re-lang',lang);shell();if(D)draw()};
-const setTheme=v=>{document.documentElement.dataset.theme=v;pref('re-theme',v)};
-setTheme(pref('re-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
-$('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-shell();
-$('q').oninput=()=>draw();
-$('login').onsubmit=e=>{e.preventDefault();cfg={url:$('url').value.trim(),key:$('key').value};run()};
-if(cfg=get()){run()}else cfg={};
-</script></body></html>
+<dialog id="dlg">
+  <form method="dialog" id="f">
+    <div id="fields"></div>
+    <button class="go" value="save" data-t="حفظ|Save"></button>
+    <button value="x" formnovalidate data-t="إلغاء|Cancel"></button>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
