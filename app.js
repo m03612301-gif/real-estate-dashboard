@@ -57,7 +57,6 @@ function draw(){
   $('bento').innerHTML=[[n(D.listings,'message_time'),t('إعلانات النهارده','Listings added today')],[n(D.tenants,'Timestamp'),t('طلبات النهارده','New inquiries today')],[n(D.owners,'Timestamp'),t('وحدات ملاك النهارده','Owner submissions today')],[active,t('وحدات معروضة','Active listings')],[D.listings.length+D.tenants.length+D.owners.length,t('إجمالي السجلات','Total records')]].map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
   $('bot').dataset.on=!!(D.bot&&D.bot.Value==='Active');$('bot').textContent=D.bot&&D.bot.Value==='Active'?t('● البوت شغال','● Automation active'):t('○ البوت واقف','○ Automation paused');
   $('tabs').innerHTML=T.map((x,i)=>`<button data-tab="${i}" class="${i===tab?'on':''}">${t(...x[1])} <span>(${x[3](D).length})</span></button>`).join('');
-  // Charts are calculated only from records returned by the live dashboard API.
   const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d});
   const countOn=(arr,key,d)=>arr.filter(r=>{const x=new Date(r[key]);return !isNaN(x)&&x.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})===d.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'})}).length;
   const ads=days.map(d=>countOn(D.listings,'message_time',d));
