@@ -8,16 +8,19 @@
 <meta name="robots" content="noindex,nofollow">
 <title>لوحة العقارات</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <header><h1 id="title"></h1><button id="lang"></button><button id="theme">◐</button><button id="bot" hidden></button><button id="reload" hidden>تحديث</button><button id="out" hidden>خروج</button></header>
 <main>
-<form id="login" class="row"><label><span data-t="كلمة المرور|Access key"></span><input id="key" type="password" required></label><button class="go" data-t="تسجيل الدخول|Sign in"></button></form>
+<form id="login">
+<div class="intro"><i></i><h2 data-t="أهلاً بيك|Welcome back"></h2><p data-t="تابع الوحدات وطلبات العملاء ووحدات الملاك من مكان واحد.|Track listings, client requests and owner units in one place."></p></div>
+<div class="fields"><h3 data-t="تسجيل الدخول|Sign in"></h3><label for="key" data-t="كلمة المرور|Access key"></label><input id="key" type="password" autocomplete="current-password" required><button class="go" data-t="دخول|Sign in"></button></div>
+</form>
 <p id="msg" role="status"></p>
 <section id="app" hidden><nav id="tabs"></nav><div id="dashboard"><div id="overview-head"><div><h2 data-t="نظرة عامة|Overview"></h2><p data-t="ملخص حركة الوحدات والطلبات|A summary of listings and requests"></p></div></div><div id="bento"></div><div id="charts"></div><div id="work-head"><div id="add"></div><input id="q"></div><div id="list"></div></div></section>
 </main>
 <dialog id="dlg"><form method="dialog" id="f"><div id="fields"></div><button class="go" value="save" data-t="حفظ|Save"></button> <button value="x" formnovalidate data-t="إلغاء|Cancel"></button></form></dialog>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

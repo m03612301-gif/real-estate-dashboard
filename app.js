@@ -74,7 +74,7 @@ function shell(){
 document.documentElement.lang=lang;
 document.documentElement.dir=t('rtl','ltr');
 
-$('title').textContent=document.title=t('لوحة العقارات','Property Desk');
+$('title').textContent=document.title=t('لوحة العقارات','Real Estate Dashboard');
 $('lang').textContent=t('English','عربي');
 $('q').placeholder=t('ابحث في السجلات','Search listings and inquiries…');
 $('reload').textContent=t('تحديث','Refresh data');
@@ -265,6 +265,11 @@ if(!D)save(null);
 busy=false;
 }
 
+let sel=6;
+const pick=e=>{const g=e.target.closest('[data-day]');if(!g)return;sel=+g.dataset.day;draw();$('charts').querySelector(`[data-day="${sel}"]`).focus({preventScroll:true});};
+$('charts').onclick=pick;
+$('charts').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e);}};
+
 function draw(){
 
 const today=new Date().toLocaleDateString('en-CA',{
@@ -322,49 +327,29 @@ countOn(D.tenants,'Timestamp',d)+
 countOn(D.owners,'Timestamp',d)
 );
 
-const max=Math.max(1,...ads,...reqs);
-const W=620,H=176,pad=24;
-
-const pts=a=>a.map((v,i)=>
-`${pad+i*(W-2*pad)/6},${H-pad-(v/max)*(H-2*pad)}`
-).join(' ');
-
-const labels=days.map(d=>
-d.toLocaleDateString(lang==='ar'? 'ar-EG':'en-US',{
-weekday:'short',
-timeZone:'Africa/Cairo'
-})
-);
-
-const hasTrend=ads.some(Boolean)||reqs.some(Boolean);
-
-const trend=hasTrend?
-`<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">
-${[0,1,2,3].map(i=>
-`<line x1="${pad}" y1="${pad+i*(H-2*pad)/3}"
-x2="${W-pad}" y2="${pad+i*(H-2*pad)/3}"
-stroke="var(--line)" stroke-dasharray="3 5"/>`
-).join('')}
-
-<polyline points="${pts(ads)}" fill="none"
-stroke="var(--brand)" stroke-width="3"
-stroke-linecap="round" stroke-linejoin="round"/>
-
-<polyline points="${pts(reqs)}" fill="none"
-stroke="var(--accent)" stroke-width="3"
-stroke-linecap="round" stroke-linejoin="round"/>
-
-${labels.map((v,i)=>
-`<text x="${pad+i*(W-2*pad)/6}" y="${H-3}"
-text-anchor="middle" font-size="10"
-fill="var(--muted)">${v}</text>`
-).join('')}
-</svg>`
-:
-`<div class="chart-empty">
-${t('هتظهر الحركة هنا لما تبدأ البيانات توصل',
-'Activity will appear here once you have listings and inquiries')}
-</div>`;
+const key=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+const on=(arr,k,d)=>arr.filter(r=>!isNaN(new Date(r[k]))&&key(r[k])===key(d));
+const sets=[
+[D.listings,'message_time',t('إعلانات','Listings'),'s1'],
+[D.tenants,'Timestamp',t('طلبات','Tenant inquiries'),'s2'],
+[D.owners,'Timestamp',t('ملاك','Owner properties'),'s3']
+];
+const counts=days.map(d=>sets.map(s=>on(s[0],s[1],d).length));
+const max=Math.max(4,...counts.flat());
+const W=640,H=210,L=30,B=178,col=(W-L)/7;
+const fmt=(d,o)=>d.toLocaleDateString(lang==='ar'?'ar-EG':'en-US',{...o,timeZone:'Africa/Cairo'});
+const grid=[0,.5,1].map(f=>{const y=B-f*(B-20);return`<line class="grid" x1="${L}" x2="${W}" y1="${y}" y2="${y}"/><text class="axis" x="10" y="${y+4}" text-anchor="middle">${Math.round(f*max)}</text>`;}).join('');
+const bars=days.map((d,i)=>{
+const x=L+i*col,sum=counts[i].reduce((p,c)=>p+c,0);
+const r=counts[i].map((v,k)=>{const h=v?Math.max(4,v/max*(B-20)):0;return`<rect class="${sets[k][3]}" x="${x+col/2-24+k*17}" y="${B-h}" width="14" height="${h}" rx="4"/>`;}).join('');
+return`<g class="day${i===sel?' on':''}" data-day="${i}" tabindex="0" role="button" aria-label="${fmt(d,{weekday:'long',day:'numeric',month:'long'})}: ${sum}"><rect class="hit" x="${x+3}" y="4" width="${col-6}" height="${H-6}" rx="10"/>${r}<text class="axis" x="${x+col/2}" y="${B+16}" text-anchor="middle">${fmt(d,{weekday:'short'})}</text><text class="axis" x="${x+col/2}" y="${B+29}" text-anchor="middle">${fmt(d,{day:'numeric',month:'numeric'})}</text></g>`;
+}).join('');
+const found=sets.map(s=>on(s[0],s[1],days[sel]));
+const names=found.flatMap((a,k)=>a.map(r=>sets[k][2]+': '+([r.property_type||r.Name||r.Owner_Name,r.area||r.Unit||r.Project].filter(Boolean).join(' - ')||'-')));
+const detail=`<div class="detail" aria-live="polite"><strong>${fmt(days[sel],{weekday:'long',day:'numeric',month:'long'})} (${names.length} ${t('سجل','records')})</strong>
+<div class="nums">${sets.map((s,k)=>`<div class="${s[3]}"><b>${found[k].length}</b>${s[2]}</div>`).join('')}</div>
+${names.length?`<ul>${names.slice(0,5).map(x=>`<li dir="auto">${esc(x)}</li>`).join('')}</ul>${names.length>5?`<small>+${names.length-5}</small>`:''}`:`<small>${t('مفيش بيانات في اليوم ده','No data on this day')}</small>`}</div>`;
+const trend=`<svg class="plot" viewBox="0 0 ${W} ${H}">${grid}${bars}</svg>${detail}`;
 
 const total=active+removed;
 const pct=total?Math.round(active/total*100):0;
@@ -386,10 +371,7 @@ $('charts').innerHTML=`
 <span>${t('آخر 7 أيام','Last 7 days')}</span>
 </div>
 ${trend}
-<div class="chart-legend">
-<span><i class="legend-dot"></i>${t('الإعلانات','Listings')}</span>
-<span><i class="legend-dot alt"></i>${t('الطلبات','Inquiries')}</span>
-</div>
+<div class="chart-legend">${sets.map(x=>`<span><i class="legend-dot ${x[3]}"></i>${x[2]}</span>`).join('')}</div>
 </div>
 
 <div class="chart-card">
