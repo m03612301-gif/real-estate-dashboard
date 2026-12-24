@@ -43,7 +43,7 @@ Condition:'Condition',
 Location_Link:'Location'
 };
 
-const lbl=k=>lang==='ar'?(L[k]||k):(EN_LABEL[k]||k.replace(/_/g,' '));
+const lbl=k=>lang==='ar'? (L[k]||k):(EN_LABEL[k]||k.replace(/_/g,' '));
 
 const EN={
 'جديد':'New',
@@ -68,7 +68,7 @@ const EN={
 'removed':'Archived'
 };
 
-const opt=x=>lang==='ar'?(AR[x]||x):(EN[x]||x.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
+const opt=x=>lang==='ar'? (AR[x]||x):(EN[x]||x.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
 
 function shell(){
 document.documentElement.lang=lang;
@@ -150,7 +150,17 @@ const AR={
 rent_offer:'للإيجار',
 sale_offer:'للبيع',
 rent_request:'طلب إيجار',
-buy_request:'طلب شراء'
+buy_request:'طلب شراء',
+monthly:'شهريًا',
+weekly:'أسبوعيًا',
+daily:'يوميًا',
+yearly:'سنويًا',
+per_sqm:'للمتر',
+per_sqft:'للقدم',
+total:'الإجمالي',
+unknown:'غير محدد',
+new:'جديد',
+removed:'مؤرشف'
 };
 
 const offer=r=>/_offer$/.test(r.deal_type);
@@ -320,7 +330,7 @@ const pts=a=>a.map((v,i)=>
 ).join(' ');
 
 const labels=days.map(d=>
-d.toLocaleDateString(lang==='ar'?'ar-EG':'en-US',{
+d.toLocaleDateString(lang==='ar'? 'ar-EG':'en-US',{
 weekday:'short',
 timeZone:'Africa/Cairo'
 })
@@ -425,54 +435,40 @@ shown=T[tab][3](D).slice().reverse()
 .filter(r=>!q||Object.values(r).join(' ').toLowerCase().includes(q))
 .slice(0,100);
 
+const money=v=>{const s=String(v??'').trim(),x=Number(s.replace(/,/g,''));return s&&Number.isFinite(x)?x.toLocaleString('en-US'):s};
+
 $('list').innerHTML=shown.map((r,i)=>{
-let h,p,price,gone;
+let tag,h,price,note='',chips,meta='',gone;
 
 if(sheet==='Listings'){
-h=`${opt(String(r.deal_type||''))} · ${r.property_type||''} · ${r.area||''}`;
-
-price=[r.price,r.currency,r.price_period,r.price_unit].join(' ');
-
-p=[
-r.size_sqm&&r.size_sqm+t(' م²',' m²'),
-r.bedrooms&&r.bedrooms+t(' غرف',' rooms'),
-r.features,
-r.contact_name,
-r.contact_phone,
-tab===1&&r.raw_text
-].filter(Boolean).join(t('، ',', '));
-
+tag=opt(String(r.deal_type||''));
+h=[r.property_type,r.area||r.city].filter(Boolean).join(t('، ',', '));
+price=[money(r.price),r.price&&r.currency].filter(Boolean).join(' ');
+note=[r.price_period,r.price_unit].filter(x=>x&&x!=='unknown'&&x!=='total').map(x=>opt(String(x))).join(' ');
+chips=[r.size_sqm&&r.size_sqm+t(' م²',' m²'),r.bedrooms&&r.bedrooms+t(' غرف',' rooms'),r.features];
+meta=[r.contact_name,r.contact_phone,tab===1&&r.raw_text].filter(Boolean).join(' | ');
 gone=r.status==='removed';
-
 }else{
-h=sheet==='Tenant_Requests'
-?`${r.Name||''} · ${r.Unit||''}`
-:`${r.Owner_Name||''} · ${r.Project||''}`;
-
-price=sheet==='Tenant_Requests'?r.Budget:r.Price;
-
-p=F[sheet].slice(2)
-.map(k=>r[k]&&lbl(k)+': '+(k==='Status'?opt(String(r[k])):r[k]))
-.filter(Boolean).join('، ')+` (${r.wa_id||''} ${r.Timestamp||''})`;
-
+const ten=sheet==='Tenant_Requests';
+tag=opt(String(r.Status||'جديد'));
+h=[ten?r.Name:r.Owner_Name,ten?r.Unit:r.Project].filter(Boolean).join(t('، ',', '));
+price=money(ten?r.Budget:r.Price);
+chips=F[sheet].slice(2).filter(k=>!['Budget','Price','Status'].includes(k)).map(k=>r[k]&&lbl(k)+': '+r[k]);
+meta=[r.wa_id,r.Timestamp].filter(Boolean).join(' | ');
 gone=r.Status==='محذوف';
 }
 
 return`
-<article class="row">
-<b>${esc(h)}</b>
-<span class="price">${esc(price)}</span>
-<p>${esc(p)}</p>
+<article class="row${gone?' gone':''}">
+<span class="tag${r.deal_type==='sale_offer'?' sale':''}">${esc(tag)}</span>
+<h3 dir="auto">${esc(h)}</h3>
+${price?`<div class="price">${esc(price)} <small>${esc(note)}</small></div>`:''}
+<div class="chips">${chips.filter(Boolean).map(c=>`<span dir="auto">${esc(c)}</span>`).join('')}</div>
+<div class="meta" dir="auto">${esc(meta)}</div>
 <div class="acts">
 <button data-do="edit" data-i="${i}">${t('تعديل','Edit')}</button>
-<button data-do="del" data-i="${i}">
-${gone?t('إرجاع','Restore'):t('شيل','Archive')}
-</button>
-
-${sheet==='Owner_Listings'&&r.Status!=='منقولة'?
-`<button data-do="move" data-i="${i}">
-${t('انقل للوحدات المعروضة','Add to listings')}
-</button>`:''}
+<button data-do="del" data-i="${i}">${gone?t('إرجاع','Restore'):t('شيل','Archive')}</button>
+${sheet==='Owner_Listings'&&r.Status!=='منقولة'?`<button class="go" data-do="move" data-i="${i}">${t('انقل للوحدات المعروضة','Add to listings')}</button>`:''}
 </div>
 </article>`;
 }).join('')||`<p>${t('مفيش بيانات هنا','No records found')}</p>`;
@@ -625,8 +621,9 @@ pref('re-theme',v);
 setTheme(pref('re-theme')||
 (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 
-$('theme').onclick=()=>
+$('theme').onclick=()=>{
 setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+};
 
 shell();
 
