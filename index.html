@@ -7,20 +7,146 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <title>لوحة العقارات</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
-<header><h1 id="title"></h1><button id="lang"></button><button id="theme">◐</button><button id="bot" hidden></button><button id="reload" hidden>تحديث</button><button id="out" hidden>خروج</button></header>
+<header>
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 23V10.5L12 7v16"/>
+        <path d="M12 23V5l11 4.5V23"/>
+        <path d="M3 23h22"/>
+        <path d="M15.5 11.5h4M15.5 15h4M15.5 18.5h4M8.5 13h.01M8.5 16.5h.01"/>
+      </svg>
+    </span>
+    <div class="brand-text">
+      <h1 id="title"></h1>
+      <small data-t="إدارة الوحدات والطلبات|Listings & requests hub"></small>
+    </div>
+  </div>
+  <div id="head-meta" class="head-meta" hidden></div>
+  <div class="head-acts">
+    <button id="bot" type="button" hidden></button>
+    <button id="reload" type="button" hidden></button>
+    <button id="lang" type="button"></button>
+    <button id="theme" type="button" aria-label="Toggle theme"></button>
+    <button id="out" type="button" hidden></button>
+  </div>
+</header>
+
 <main>
-<form id="login">
-<div class="intro"><i></i><h2 data-t="أهلاً بيك|Welcome back"></h2><p data-t="تابع الوحدات وطلبات العملاء ووحدات الملاك من مكان واحد.|Track listings, client requests and owner units in one place."></p></div>
-<div class="fields"><h3 data-t="تسجيل الدخول|Sign in"></h3><label for="key" data-t="كلمة المرور|Access key"></label><input id="key" type="password" autocomplete="current-password" required><button class="go" data-t="دخول|Sign in"></button></div>
-</form>
-<p id="msg" role="status"></p>
-<section id="app" hidden><nav id="tabs"></nav><div id="dashboard"><div id="overview-head"><div><h2 data-t="نظرة عامة|Overview"></h2><p data-t="ملخص حركة الوحدات والطلبات|A summary of listings and requests"></p></div></div><div id="bento"></div><div id="charts"></div><div id="work-head"><div id="add"></div><input id="q"></div><div id="list"></div></div></section>
+  <form id="login">
+    <div class="intro">
+      <span class="brand-mark lg" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 23V10.5L12 7v16"/>
+          <path d="M12 23V5l11 4.5V23"/>
+          <path d="M3 23h22"/>
+          <path d="M15.5 11.5h4M15.5 15h4M15.5 18.5h4M8.5 13h.01M8.5 16.5h.01"/>
+        </svg>
+      </span>
+      <span class="intro-badge" data-t="متصل بـ Google Sheets عبر n8n|Synced with Google Sheets via n8n"></span>
+      <h2 data-t="أهلاً بيك|Welcome back"></h2>
+      <p data-t="تابع الوحدات وطلبات العملاء ووحدات الملاك من مكان واحد بسرعة وأمان.|Track listings, client requests and owner units in one fast, secure workspace."></p>
+      <div class="intro-points">
+        <span data-t="مزامنة فورية|Live sync"></span>
+        <span data-t="عربي / إنجليزي|AR / EN"></span>
+        <span data-t="دارك / لايت|Dark / Light"></span>
+      </div>
+    </div>
+    <div class="fields">
+      <h3 data-t="تسجيل الدخول|Sign in"></h3>
+      <label for="key" data-t="كلمة المرور|Access key"></label>
+      <div class="pw-wrap">
+        <input id="key" type="password" autocomplete="current-password" required>
+        <button id="pw-toggle" type="button" aria-label="Show password"></button>
+      </div>
+      <button class="go" type="submit" data-t="دخول|Sign in"></button>
+      <small class="login-note" data-t="المفتاح بيتحفظ داخل الجلسة الحالية فقط ويتمسح تلقائي بعد الخمول.|Key is stored for this session only and clears on idle timeout."></small>
+    </div>
+  </form>
+
+  <p id="msg" role="status"></p>
+
+  <section id="app" hidden>
+    <aside id="side">
+      <div class="side-label" data-t="الأقسام|Workspace"></div>
+      <nav id="tabs"></nav>
+      <div id="side-foot"></div>
+    </aside>
+
+    <div id="dashboard">
+      <div id="overview-head">
+        <div>
+          <h2 data-t="نظرة عامة|Overview"></h2>
+          <p data-t="ملخص حركة الوحدات وطلبات العملاء والملاك|A live summary of listings, inquiries and owner units"></p>
+        </div>
+        <div id="overview-date" class="overview-date"></div>
+      </div>
+
+      <div id="bento"></div>
+      <div id="charts"></div>
+
+      <section class="workspace-sec">
+        <div id="work-head">
+          <div class="work-left">
+            <div id="add"></div>
+            <div class="search-wrap">
+              <span class="search-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              </span>
+              <input id="q" type="search" autocomplete="off">
+              <button id="q-clear" type="button" hidden aria-label="Clear search">×</button>
+            </div>
+          </div>
+          <div class="work-right">
+            <select id="sort" aria-label="Sort records"></select>
+            <div class="view-seg" role="group" aria-label="View mode">
+              <button id="view-grid" type="button" aria-label="Grid view"></button>
+              <button id="view-table" type="button" aria-label="Table view"></button>
+            </div>
+            <button id="export" type="button"></button>
+          </div>
+        </div>
+        <div id="chips-bar" class="chips-bar"></div>
+        <div id="list"></div>
+        <div id="list-foot" class="list-foot"></div>
+      </section>
+    </div>
+  </section>
 </main>
-<dialog id="dlg"><form method="dialog" id="f"><div id="fields"></div><button class="go" value="save" data-t="حفظ|Save"></button> <button value="x" formnovalidate data-t="إلغاء|Cancel"></button></form></dialog>
-<script src="app.js?v=4"></script>
+
+<dialog id="dlg">
+  <form method="dialog" id="f">
+    <div class="dlg-head">
+      <h3 id="dlg-title"></h3>
+      <button type="button" id="dlg-x" class="icon-btn" aria-label="Close">×</button>
+    </div>
+    <div id="fields"></div>
+    <div class="dlg-acts">
+      <button class="go" value="save" data-t="حفظ التغييرات|Save changes"></button>
+      <button value="x" formnovalidate data-t="إلغاء|Cancel"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dlg" class="confirm-dlg">
+  <form method="dialog" id="cf">
+    <h3 id="cf-title"></h3>
+    <p id="cf-text"></p>
+    <div class="dlg-acts">
+      <button id="cf-ok" class="go" value="ok"></button>
+      <button value="x" formnovalidate data-t="إلغاء|Cancel"></button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast-box" aria-live="polite"></div>
+
+<script src="app.js?v=6"></script>
 </body>
 </html>
