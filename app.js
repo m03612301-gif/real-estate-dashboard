@@ -250,6 +250,36 @@ const T=[
 
 let D,tab=0,accessKey='',shown=[],lastSync=null,sel=chartDays-1;
 
+// Login throttle. Browser-side only: it slows guessing through this page, not direct API calls.
+const MAX_TRIES=5,LOCK_MS=5*60*1000,MAX_LOCK_MS=60*60*1000;
+let lockMem={fails:0,rounds:0,until:0},lockTimer;
+const lockState=()=>{try{return JSON.parse(pref('re-lock'))||lockMem}catch(e){return lockMem}};
+const setLock=v=>{lockMem=v;pref('re-lock',JSON.stringify(v))};
+const locked=()=>lockState().until>Date.now();
+function failAuth(){
+  const s={...lockState()};
+  s.fails++;
+  if(s.fails>=MAX_TRIES){
+    s.rounds++;s.fails=0;
+    s.until=Date.now()+Math.min(MAX_LOCK_MS,LOCK_MS*2**(s.rounds-1));
+  }
+  setLock(s);
+  return MAX_TRIES-s.fails;
+}
+function showLock(){
+  clearInterval(lockTimer);
+  const btn=$('login').querySelector('.go');
+  const tick=()=>{
+    const s=Math.ceil((lockState().until-Date.now())/1000);
+    btn.disabled=s>0;
+    if(s<=0){clearInterval(lockTimer);$('msg').textContent='';return}
+    const time=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    $('msg').textContent=t('محاولات غلط كتير. جرب تاني بعد ','Too many wrong attempts. Try again in ')+time;
+  };
+  lockTimer=setInterval(tick,1000);
+  tick();
+}
+
 const get=()=>{try{return sessionStorage.getItem('re-key')}catch(e){return null}};
 const save=v=>{try{v?sessionStorage.setItem('re-key',v):sessionStorage.removeItem('re-key')}catch(e){}};
 try{localStorage.removeItem('re-dash')}catch(e){}
@@ -280,7 +310,7 @@ async function api(body){
     body:JSON.stringify(body)
   });
   if(r.status===401||r.status===403)
-    throw Error(t('كلمة المرور غير صحيحة','That access key is not correct.'));
+    throw Object.assign(Error(t('كلمة المرور غير صحيحة','That access key is not correct.')),{auth:true});
   const j=await r.json().catch(()=>null);
   if(!r.ok||!j)
     throw Error(j&&j.message||t(
@@ -293,6 +323,7 @@ async function api(body){
 let busy=false;
 async function run(body,silent=false,successMsg=''){
   if(busy)return;
+  if(!D&&locked()){showLock();return}
   busy=true;
   $('reload').classList.add('spinning');
   if(!silent)$('msg').textContent=t('جاري التنفيذ...','Syncing workspace…');
@@ -300,11 +331,13 @@ async function run(body,silent=false,successMsg=''){
     if(body)await api(body);
     const wasLoaded=!!D;
     D=await api({action:'load'});
+    setLock({fails:0,rounds:0,until:0});
     lastSync=new Date();
     save(accessKey);
     touch();
     $('login').hidden=true;
     ['app','reload','out','bot','head-meta'].forEach(i=>$(i).hidden=false);
+    $('ingest').hidden=!D.ingest;
     $('msg').textContent='';
     draw();
     if(successMsg)toast(successMsg,'ok');
@@ -317,7 +350,13 @@ async function run(body,silent=false,successMsg=''){
       :e.message;
     $('msg').textContent=errText;
     toast(errText,'err');
-    if(!D)save(null);
+    if(e.auth){
+      const left=failAuth();
+      save(null);
+      if(D){location.reload();return}
+      if(locked())showLock();
+      else $('msg').textContent=errText+t(`. فاضل ${left} محاولات`,` ${left} attempts left.`);
+    }else if(!D)save(null);
   }finally{
     busy=false;
     $('reload').classList.remove('spinning');
@@ -618,7 +657,10 @@ function draw(){
   ].map(x=>`<div class="kpi${x[3]?' featured':''}"><div class="kpi-top"><span>${x[1]}</span><span class="kpi-ico">${x[2]}</span></div><b>${x[0]}</b><small>${x[4]}</small></div>`).join('');
 
   $('bot').dataset.on=botOn;
-  $('bot').innerHTML=`<span class="pulse ${botOn?'ok':'off'}"></span><span>${botOn?t('البوت شغال','Automation active'):t('البوت واقف','Automation paused')}</span>`;
+  $('bot').innerHTML=`<span class="pulse ${botOn?'ok':'off'}"></span><span>${botOn?t('رد العملاء شغال','Agent replies on'):t('رد العملاء واقف','Agent replies off')}</span>`;
+  const inOn=!!(D.ingest&&D.ingest.Value==='Active');
+  $('ingest').dataset.on=inOn;
+  $('ingest').innerHTML=`<span class="pulse ${inOn?'ok':'off'}"></span><span>${inOn?t('سحب الجروبات شغال','Group ingest on'):t('سحب الجروبات واقف','Group ingest off')}</span>`;
 
   $('tabs').innerHTML=T.map((x,i)=>
     `<button type="button" data-tab="${i}" class="${i===tab?'on':''}">
@@ -1008,16 +1050,17 @@ document.addEventListener('click',async e=>{
       await run(upd(sheet,r,{Status:'منقولة'}),false,t('تم نقل الوحدة إلى القائمة المعروضة','Owner unit moved to listings'));
     });
 
-  if(b.id==='bot'&&D.bot){
-    const next=D.bot.Value==='Active'?'Paused':'Active';
-    const ok=await askConfirm(
-      t('تغيير حالة البوت','Change automation status'),
-      next==='Active'
-        ?t('هل تريد تشغيل البوت لمعالجة الرسائل تلقائياً؟','Enable automation to process messages automatically?')
-        :t('هل تريد إيقاف البوت مؤقتاً؟','Pause automation temporarily?'),
-      next==='Active'?t('تشغيل البوت','Start automation'):t('إيقاف مؤقت','Pause')
-    );
-    if(ok)run(upd('Settings',D.bot,{Value:next}),false,next==='Active'?t('تم تشغيل البوت','Automation enabled'):t('تم إيقاف البوت','Automation paused'));
+  const sw={
+    bot:{row:D&&D.bot,name:t('رد العملاء','agent replies')},
+    ingest:{row:D&&D.ingest,name:t('سحب الجروبات','group ingest')}
+  }[b.id];
+  if(sw&&sw.row){
+    const next=sw.row.Value==='Active'?'Paused':'Active';
+    const on=next==='Active';
+    const label=(on?t('تشغيل ','Start '):t('إيقاف ','Pause '))+sw.name;
+    const note=b.id==='ingest'&&!on?t('رسائل الجروبات اللي هتوصل وهو واقف مش هتتسجل.','Group messages received while paused will not be saved.'):'';
+    const ok=await askConfirm(label,note||t('متأكد؟','Are you sure?'),label);
+    if(ok)run(upd('Settings',sw.row,{Value:next}),false,(on?t('تم تشغيل ','Started '):t('تم إيقاف ','Paused '))+sw.name);
   }
 
   if(b.id==='reload')run();
@@ -1044,7 +1087,10 @@ const setTheme=v=>{
 setTheme(pref('re-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 $('theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 
+// GitHub Pages cannot send frame-ancestors, so refuse to run inside another site's frame.
+if(top!==self){document.body.textContent='';throw Error('framed')}
 shell();
+if(locked())showLock();
 $('login').onsubmit=e=>{
   e.preventDefault();
   accessKey=$('key').value;

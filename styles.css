@@ -106,13 +106,13 @@ header h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
 .pulse{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
 .pulse.ok{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok),transparent 78%)}
 .pulse.off{background:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red),transparent 80%)}
-#bot{
+#bot,#ingest{
   font-weight:500;
   border-color:color-mix(in srgb,var(--red),transparent 68%);
   color:var(--red);
   background:color-mix(in srgb,var(--red),transparent 92%);
 }
-#bot[data-on=true]{
+#bot[data-on=true],#ingest[data-on=true]{
   color:var(--ok);
   background:color-mix(in srgb,var(--ok),transparent 90%);
   border-color:color-mix(in srgb,var(--ok),transparent 66%);
@@ -878,3 +878,8 @@ dialog{box-shadow:0 16px 40px #0003}
 .auto-btn,.auto-btn:hover{background:var(--panel);border-color:var(--line);color:var(--ink)}
 .auto-btn.on,.auto-btn.on:hover{background:var(--brand-2);border-color:var(--brand);color:var(--brand)}
 #login .intro{background:var(--feat-bg)}
+
+.skyline{width:100%;height:auto;margin-block:auto;opacity:.55}
+#login .intro .intro-points span{background:#ffffff14;color:var(--feat-ink)}
+#login .go:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:700px){.skyline{display:none}}
