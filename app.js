@@ -99,7 +99,7 @@ const EN={
 const opt=x=>lang==='ar'?(AR[x]||x):(EN[x]||x.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()));
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const num=v=>{const n=Number(String(v??'').replace(/,/g,'').replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:0};
+const num=v=>{const n=Number(digits(v).replace(/[,٬،]/g,'').replace('٫','.').replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:0};
 const money=v=>{
   const s=String(v??'').trim(),x=Number(s.replace(/,/g,''));
   return s&&Number.isFinite(x)?x.toLocaleString('en-US'):s;
@@ -114,14 +114,15 @@ const waLink=raw=>{
   else if(d.startsWith('00'))d=d.slice(2);
   return 'https://wa.me/'+d;
 };
-const dayKey=d=>new Date(d).toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
+const cairoDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'});
+const dayKey=d=>cairoDate.format(new Date(d));
 const fmtDate=(d,o)=>d.toLocaleDateString(lang==='ar'?'ar-EG':'en-US',{...o,timeZone:'Africa/Cairo'});
 
 function toast(text,type='ok'){
   const el=document.createElement('div');
   el.className='toast '+type;
   el.innerHTML=`<span class="pulse ${type==='err'?'off':'ok'}"></span><span>${esc(text)}</span>`;
-  $('toast-box').appendChild(el);
+  $('toast-box').replaceChildren(el);
   setTimeout(()=>{el.remove()},3200);
 }
 
@@ -139,7 +140,7 @@ function paintSort(){
     ['price-asc',t('السعر: الأقل','Price: Low → High')],
     ['size-desc',t('المساحة: الأكبر','Size: Largest')]
   ];
-  $('sort').innerHTML=opts.map(([v,l])=>`<option value="${v}"${sortBy===v?' selected':''}>${l}</option>`).join('');
+  $('sort').innerHTML=opts.filter(([v])=>tab!==2||v!=='size-desc').map(([v,l])=>`<option value="${v}"${sortBy===v?' selected':''}>${l}</option>`).join('');
 }
 
 function shell(){
@@ -147,10 +148,13 @@ function shell(){
   document.documentElement.dir=t('rtl','ltr');
   $('title').textContent=document.title=t('لوحة العقارات','Real Estate Dashboard');
   $('lang').textContent=t('English','عربي');
+  $('minimum').placeholder=t('من','Min');
+  $('maximum').placeholder=t('إلى','Max');
+  $('q').setAttribute('aria-label',t('البحث في السجلات','Search records'));
   $('q').placeholder=t('ابحث في السجلات (اختصار /)...','Search records (press /)...');
   $('reload').innerHTML=IC.refresh+`<span>${t('تحديث','Refresh')}</span>`;
   $('out').innerHTML=IC.logout+`<span>${t('خروج','Sign out')}</span>`;
-  $('export').innerHTML=IC.download+`<span>${t('تصدير CSV','Export CSV')}</span>`;
+  $('export').innerHTML=IC.download+`<span>${t('تصدير كل النتائج','Export all results')}</span>`;
   $('view-grid').innerHTML=IC.grid;
   $('view-table').innerHTML=IC.table;
   $('view-grid').classList.toggle('on',view==='grid');
@@ -182,6 +186,7 @@ const F={
 };
 
 const L={
+  wa_id:'رقم واتساب',Timestamp:'تاريخ التسجيل',message_time:'تاريخ الإعلان',source_group:'المصدر',raw_text:'النص الأصلي',
   deal_type:'نوع العرض',
   property_type:'نوع الوحدة',
   city:'المدينة',
@@ -248,6 +253,7 @@ const T=[
   ['owners',['وحدات الملاك','Owner properties'],'Owner_Listings',d=>d.owners,IC.key]
 ];
 
+let overview=true;
 let D,tab=0,accessKey='',shown=[],lastSync=null,sel=chartDays-1;
 
 // Login throttle. Browser-side only: it slows guessing through this page, not direct API calls.
@@ -325,18 +331,20 @@ async function run(body,silent=false,successMsg=''){
   if(busy)return;
   if(!D&&locked()){showLock();return}
   busy=true;
+  document.body.classList.add('loading');
   $('reload').classList.add('spinning');
   if(!silent)$('msg').textContent=t('جاري التنفيذ...','Syncing workspace…');
   try{
     if(body)await api(body);
     const wasLoaded=!!D;
     D=await api({action:'load'});
+    results=[];shown=[];
     setLock({fails:0,rounds:0,until:0});
     lastSync=new Date();
     save(accessKey);
-    touch();
+    if(!wasLoaded)touch();
     $('login').hidden=true;
-    ['app','reload','out','bot','head-meta'].forEach(i=>$(i).hidden=false);
+    ['app','menu','reload','out','bot','head-meta'].forEach(i=>$(i).hidden=false);
     $('ingest').hidden=!D.ingest;
     $('msg').textContent='';
     draw();
@@ -358,6 +366,7 @@ async function run(body,silent=false,successMsg=''){
       else $('msg').textContent=errText+t(`. فاضل ${left} محاولات`,` ${left} attempts left.`);
     }else if(!D)save(null);
   }finally{
+    document.body.classList.remove('loading');
     busy=false;
     $('reload').classList.remove('spinning');
   }
@@ -456,16 +465,17 @@ function summaryText(sheet,r){
 }
 
 function exportCsv(){
-  if(!shown.length){toast(t('مفيش سجلات للتصدير','No records to export'),'err');return}
+  if(pendingSearch)refreshResults();
+  if(!results.length){toast(t('مفيش سجلات للتصدير','No records to export'),'err');return}
   const sheet=T[tab][2];
   const cols=F[sheet];
   const safeCell=v=>{
     let s=String(v??'').replace(/\r?\n/g,' ');
-    if(/^[=+\-@\t\r]/.test(s))s="'"+s;
+    if(/^\s*[=+\-@\t\r]/.test(s))s="'"+s;
     return '"'+s.replace(/"/g,'""')+'"';
   };
   const header=cols.map(k=>safeCell(lbl(k))).join(',');
-  const lines=shown.map(r=>cols.map(k=>safeCell(r[k])).join(','));
+  const lines=results.map(r=>cols.map(k=>safeCell(r[k])).join(','));
   const csv='\uFEFF'+[header,...lines].join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
@@ -476,35 +486,126 @@ function exportCsv(){
   a.click();
   a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast(t('تم تصدير ملف CSV','CSV exported'),'ok');
+  toast(t('تم تصدير السجلات إلى CSV','CSV records exported')+' · '+results.length,'ok');
 }
 
+// The backend still sends the complete snapshot. Never decorate rows sent as orig.
+let page=1, pageSize=Number(pref('re-page-size')), results=[], pendingSearch;
+if(![12,24,48,96].includes(pageSize))pageSize=24;
+let indexCache=new WeakMap(), dayGroups=new WeakMap();
+const digits=value=>String(value??'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16));
+const normalize=value=>digits(value).normalize('NFKC').toLowerCase()
+  .replace(/[\u064b-\u065f\u0670ـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .replace(/(\d)[,٬،](?=\d{3}(?:\D|$))/g,'$1').replace(/\s+/g,' ').trim();
+function indexRow(r,sheet){
+  if(indexCache.has(r))return indexCache.get(r);
+  const phone=digits(r.contact_phone||r.wa_id).replace(/\D/g,'');
+  const deal=r.deal_type||'';
+  const localPhone=phone.replace(/^(?:00)?20(?=1)/,'0');
+  const entry={
+    text:normalize([...Object.values(r),phone,localPhone,localPhone.replace(/^01/,'201'),AR[deal],EN[deal],EN[r.Status]].join(' ')),
+    place:normalize([r.city,r.area,r.Project].join(' ')),
+    kind:normalize(r.property_type||r.Property_Type||r.Unit),
+    price:rowPrice(sheet,r),size:rowSize(sheet,r),rooms:num(r.bedrooms||r.Rooms),
+    time:rowTimestamp(sheet,r)
+  };
+  indexCache.set(r,entry);
+  return entry;
+}
+function groupedDays(rows,key){
+  if(!dayGroups.has(rows)){
+    const groups=new Map();
+    for(const row of rows){
+      const stamp=row[key]?new Date(row[key]).getTime():NaN;
+      if(!Number.isFinite(stamp))continue;
+      const date=dayKey(stamp);
+      if(!groups.has(date))groups.set(date,[]);
+      groups.get(date).push(row);
+    }
+    dayGroups.set(rows,groups);
+  }
+  return dayGroups.get(rows);
+}
+
+function resetCriteria(){
+  clearTimeout(pendingSearch);
+  $('q').value='';
+  $('advanced').reset();
+  page=1;
+  statusFilter='all';
+}
+function refreshResults(){
+  page=1;
+  if(D&&!overview)renderList();
+}
+function queueSearch(){
+  clearTimeout(pendingSearch);
+  $('q-clear').hidden=!$('q').value;
+  pendingSearch=setTimeout(refreshResults,160);
+}
 function renderList(){
-  const sheet=T[tab][2];
-  const baseRows=T[tab][3](D);
-  const chips=buildFilterChips(sheet,baseRows);
+  clearTimeout(pendingSearch);
+  pendingSearch=null;
+  const sheet=T[tab][2], tenant=tab===2, listing=tab<2;
+  const base=T[tab][3](D);
+  $('place-wrap').hidden=$('rooms-wrap').hidden=tenant;
+  $('active-wrap').hidden=!listing;
+  $('budget-label').textContent=tenant?t('الميزانية','Budget'):t('السعر','Price');
+  const query=normalize($('q').value);
+  const words=/^\+?[\d ()-]{7,}$/.test(query)?[query.replace(/\D/g,'')]:query.split(' ').filter(Boolean);
+  const place=normalize($('place').value), kind=normalize($('kind').value);
+  const rooms=+$('rooms').value, active=listing&&$('only-active').checked;
+  const bounds=['minimum','maximum'].map(id=>{
+    const value=digits($(id).value).replace(/[\s,٬،]/g,'').replace('٫','.');
+    return !value?null:/^\d+(?:\.\d+)?$/.test(value)?Number(value):NaN;
+  });
+  const [low,high]=bounds;
+  const invalid=bounds.some(Number.isNaN)||(low!=null&&high!=null&&low>high);
+  $('range-error').hidden=!invalid;
+  const extra=[place,kind,rooms,active,...bounds.map(v=>v!=null)].filter(Boolean).length;
+  $('filter-total').textContent=extra?' ('+extra+')':'';
+  $('q-clear').hidden=!$('q').value;
+  const matches=invalid?[]:base.filter(row=>{
+    if(active&&row.status==='removed')return false;
+    const item=indexRow(row,sheet);
+    return (!place||item.place.includes(place))&&(!kind||item.kind.includes(kind))&&
+      (!rooms||item.rooms>=rooms)&&
+      ((low==null&&high==null)||(item.price>0&&(low==null||item.price>=low)&&(high==null||item.price<=high)))&&
+      words.every(word=>item.text.includes(word));
+  });
+  const chips=buildFilterChips(sheet,matches);
   if(!chips.some(c=>c[0]===statusFilter))statusFilter='all';
-
   $('chips-bar').innerHTML=chips.map(([k,l,c])=>
-    `<button type="button" class="fchip${statusFilter===k?' on':''}" data-filter="${esc(k)}">${esc(l)} <span>(${c})</span></button>`
+    `<button type="button" aria-pressed="${statusFilter===k}" class="fchip${statusFilter===k?' on':''}" data-filter="${esc(k)}">${esc(l)} <span>(${c})</span></button>`
   ).join('');
+  results=matches.filter(r=>matchFilter(sheet,r,statusFilter));
+  const field=sortBy.startsWith('price')?'price':sortBy==='size-desc'?'size':'time';
+  const direction=sortBy==='oldest'||sortBy==='price-asc'?1:-1;
+  results.sort((a,b)=>{
+    const x=indexCache.get(a)[field], y=indexCache.get(b)[field];
+    if(!x||!y)return Number(!x)-Number(!y);
+    return (x-y)*direction;
+  });
+  $('export').disabled=!results.length;
+  $('export').title=t('تصدير كل النتائج','Export all results')+' ('+results.length+')';
+  $('export').setAttribute('aria-label',$('export').title);
+  renderPage();
+}
 
-  const q=$('q').value.trim().toLowerCase();
-  $('q-clear').hidden=!q;
-
-  const filtered=baseRows
-    .filter(r=>matchFilter(sheet,r,statusFilter))
-    .filter(r=>!q||Object.values(r).join(' ').toLowerCase().includes(q));
-
-  const sorted=filtered.slice();
-  if(sortBy==='oldest')sorted.sort((a,b)=>rowTimestamp(sheet,a)-rowTimestamp(sheet,b));
-  else if(sortBy==='price-desc')sorted.sort((a,b)=>rowPrice(sheet,b)-rowPrice(sheet,a));
-  else if(sortBy==='price-asc')sorted.sort((a,b)=>(rowPrice(sheet,a)||Infinity)-(rowPrice(sheet,b)||Infinity));
-  else if(sortBy==='size-desc')sorted.sort((a,b)=>rowSize(sheet,b)-rowSize(sheet,a));
-  else sorted.reverse();
-
-  shown=sorted.slice(0,120);
-
+function renderPage(){
+  const sheet=T[tab][2];
+  const count=results.length, pages=Math.max(1,Math.ceil(count/pageSize));
+  page=Math.max(1,Math.min(page,pages));
+  const start=(page-1)*pageSize;
+  shown=results.slice(start,start+pageSize);
+  $('page-size').value=String(pageSize);
+  $('range').textContent=count?t(`عرض ${start+1} إلى ${start+shown.length} من ${count}`,`Showing ${start+1}–${start+shown.length} of ${count}`):t('لا توجد نتائج','No results');
+  const button=(n,title,off=false,current=false)=>`<button type="button" data-page="${n}" ${off?'disabled':''} ${current?'aria-current="page"':''}>${title}</button>`;
+  const numbers=[...new Set([1,page-1,page,page+1,pages])].filter(n=>n>=1&&n<=pages);
+  const pager=pages===1?'':button(page-1,t('السابق','Prev'),page===1)+numbers.map((n,i)=>
+    (i&&n-numbers[i-1]>1?'<span>…</span>':'')+button(n,n,false,n===page)
+  ).join('')+button(page+1,t('التالي','Next'),page===pages);
+  $('page-nav').innerHTML=$('list-foot').innerHTML=pager;
   $('list').className=view==='table'?'table-view':'grid-view';
 
   if(!shown.length){
@@ -542,7 +643,7 @@ function renderList(){
 
       return `<tr class="${gone?'gone':''}">
         ${isList?`<td><span class="tag${r.deal_type==='sale_offer'?' sale':''}">${esc(opt(String(r.deal_type||'')))}</span></td>`:`<td>${statusCtrl}</td>`}
-        <td class="td-title" dir="auto">${esc(title||'—')}</td>
+        <td class="td-title"><button class="inspect" data-do="inspect" data-i="${i}" dir="auto">${esc(title||'—')}</button></td>
         <td class="td-price">${esc(priceStr)}${priceSub?`<small>${esc(priceSub)}</small>`:''}</td>
         <td dir="auto">${esc(specs)}</td>
         <td dir="auto">${esc(contact)}</td>
@@ -602,7 +703,7 @@ function renderList(){
           <span class="tag${tagCls}">${esc(tag)}</span>
           ${topRight}
         </div>
-        <h3 dir="auto">${esc(h||'—')}</h3>
+        <h3><button class="inspect" data-do="inspect" data-i="${i}" dir="auto">${esc(h||'—')}</button></h3>
         ${price?`<div class="price">${esc(price)} <small>${esc(note)}</small></div>`:''}
         <div class="chips">${chips.filter(Boolean).map(c=>`<span dir="auto">${esc(c)}</span>`).join('')}</div>
         <div class="meta" dir="auto">${metaHtml}</div>
@@ -617,15 +718,47 @@ function renderList(){
     }).join('');
   }
 
-  $('list-foot').textContent=
-    t(`عرض ${shown.length} من أصل ${filtered.length} سجل`,`Showing ${shown.length} of ${filtered.length} records`)+
-    (filtered.length>120?t(' (أول 120 نتيجة)',' (first 120)'):'');
+
 }
 
+function setMenu(open){
+  document.body.classList.toggle('menu-open',open);
+  syncMenu();
+}
+const wide=matchMedia('(min-width:1061px)');
+function syncMenu(){
+  $('menu').setAttribute('aria-expanded',String(wide.matches?!document.body.classList.contains('collapsed'):document.body.classList.contains('menu-open')));
+}
+wide.addEventListener('change',()=>setMenu(false));
+syncMenu();
+$('menu').onclick=()=>{
+  if(wide.matches){document.body.classList.toggle('collapsed');syncMenu()}
+  else setMenu(!document.body.classList.contains('menu-open'));
+};
+$('shade').onclick=()=>setMenu(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+function navigate(index,filter='all'){
+  overview=index===null;
+  if(!overview)tab=index;
+  resetCriteria();
+  $('advanced').hidden=true;
+  $('filters-toggle').setAttribute('aria-expanded','false');
+  if(tab===2&&sortBy==='size-desc')sortBy='newest';
+  paintSort();
+  statusFilter=filter;
+  setMenu(false);
+  draw();
+  window.scrollTo(0,0);
+}
+$('home').onclick=()=>navigate(null);
 function draw(){
+  $('overview').hidden=!overview;
+  $('records').hidden=overview;
+  $('home').classList.toggle('on',overview);
+  if(pendingSearch)page=1;
+  $('section-name').textContent=t(...T[tab][1]);
   const today=dayKey(new Date());
-  const isToday=v=>{const d=new Date(v);return !isNaN(d)&&dayKey(d)===today};
-  const n=(a,k)=>a.filter(r=>isToday(r[k])).length;
+  const n=(a,k)=>groupedDays(a,k).get(today)?.length||0;
 
   const active=D.listings.filter(r=>offer(r)&&r.status!=='removed').length;
   const removed=D.listings.filter(r=>r.status==='removed').length;
@@ -654,7 +787,7 @@ function draw(){
     [n(D.owners,'Timestamp'),t('وحدات ملاك النهارده','Owner units today'),IC.key,false,`${D.owners.length} ${t('إجمالي عروض الملاك','total owner units')}`],
     [active,t('وحدات معروضة','Active listings'),IC.home,true,`${forRent} ${t('إيجار','rent')} • ${forSale} ${t('بيع','sale')} • ${activePct}% ${t('نشط','active')}`],
     [totalRecords,t('إجمالي السجلات','Total records'),IC.db,false,`${removed} ${t('مؤرشف','archived')}`]
-  ].map(x=>`<div class="kpi${x[3]?' featured':''}"><div class="kpi-top"><span>${x[1]}</span><span class="kpi-ico">${x[2]}</span></div><b>${x[0]}</b><small>${x[4]}</small></div>`).join('');
+  ].map((x,i)=>`<div class="kpi${x[3]?' featured':''}"><div class="kpi-top"><span>${x[1]}</span><span class="kpi-ico">${x[2]}</span></div><b>${x[0]}</b><small>${x[4]}</small></div>`).join('');
 
   $('bot').dataset.on=botOn;
   $('bot').innerHTML=`<span class="pulse ${botOn?'ok':'off'}"></span><span>${botOn?t('رد العملاء شغال','Agent replies on'):t('رد العملاء واقف','Agent replies off')}</span>`;
@@ -663,7 +796,7 @@ function draw(){
   $('ingest').innerHTML=`<span class="pulse ${inOn?'ok':'off'}"></span><span>${inOn?t('سحب الجروبات شغال','Group ingest on'):t('سحب الجروبات واقف','Group ingest off')}</span>`;
 
   $('tabs').innerHTML=T.map((x,i)=>
-    `<button type="button" data-tab="${i}" class="${i===tab?'on':''}">
+    `<button type="button" data-tab="${i}" class="${!overview&&i===tab?'on':''}">
       <span class="tab-main">${x[4]}<span>${t(...x[1])}</span></span>
       <span class="tab-cnt">${x[3](D).length}</span>
     </button>`
@@ -684,6 +817,8 @@ function draw(){
       </button>
     </div>`;
 
+  $('add').innerHTML=tab===0?`<button type="button" class="go" data-do="add">${IC.plus}<span>${t('إضافة وحدة','Add unit')}</span></button>`:'';
+  if(!overview){renderList();return}
   // Activity chart (7 or 14 days)
   const days=Array.from({length:chartDays},(_,i)=>{
     const d=new Date();
@@ -691,7 +826,7 @@ function draw(){
     return d;
   });
   if(sel>=days.length)sel=days.length-1;
-  const on=(arr,k,d)=>arr.filter(r=>!isNaN(new Date(r[k]))&&dayKey(r[k])===dayKey(d));
+  const on=(arr,k,d)=>groupedDays(arr,k).get(dayKey(d))||[];
   const sets=[
     [D.listings,'message_time',t('إعلانات','Listings'),'s1',0],
     [D.tenants,'Timestamp',t('طلبات','Tenant inquiries'),'s2',2],
@@ -728,7 +863,8 @@ function draw(){
   }).join('');
 
   const found=sets.map(s=>on(s[0],s[1],days[sel]));
-  const detailItems=found.flatMap((a,k)=>a.map(r=>({
+  const dayTotal=found.reduce((n,rows)=>n+rows.length,0);
+  const detailItems=found.flatMap((a,k)=>a.slice(0,4).map(r=>({
     cls:sets[k][3],
     targetTab:sets[k][4],
     text:sets[k][2]+': '+([r.property_type||r.Name||r.Owner_Name,r.area||r.Unit||r.Project].filter(Boolean).join(' - ')||'-')
@@ -737,11 +873,11 @@ function draw(){
   const detail=`<div class="detail" aria-live="polite">
     <div class="detail-head">
       <strong>${fmtDate(days[sel],{weekday:'long',day:'numeric',month:'long'})}</strong>
-      <span>${detailItems.length} ${t('سجل','records')}</span>
+      <span>${dayTotal} ${t('سجل','records')}</span>
     </div>
     <div class="nums">${sets.map((s,k)=>`<div class="${s[3]}"><b>${found[k].length}</b>${s[2]}</div>`).join('')}</div>
-    ${detailItems.length
-      ?`<ul class="detail-list">${detailItems.slice(0,4).map(x=>`<li data-jump="${x.targetTab}"><i class="legend-dot ${x.cls}"></i><span class="dl-text" dir="auto">${esc(x.text)}</span><span class="dl-act">${t('عرض','View')}</span></li>`).join('')}</ul>${detailItems.length>4?`<small class="meta">+${detailItems.length-4}</small>`:''}`
+    ${dayTotal
+      ?`<ul class="detail-list">${detailItems.slice(0,4).map(x=>`<li data-jump="${x.targetTab}"><i class="legend-dot ${x.cls}"></i><span class="dl-text" dir="auto">${esc(x.text)}</span><span class="dl-act">${t('عرض','View')}</span></li>`).join('')}</ul>${dayTotal>4?`<small class="meta">+${dayTotal-4}</small>`:''}`
       :`<small class="detail-empty">${t('مفيش بيانات متسجلة في اليوم ده','No records logged on this day')}</small>`}
   </div>`;
 
@@ -764,8 +900,11 @@ function draw(){
   const salePct=active?Math.round(forSale/activeSum*100):0;
 
   // Pipeline counts
-  const pipeAll=[...D.tenants,...D.owners];
-  const stCount=name=>pipeAll.filter(r=>(r.Status||'جديد')===name).length;
+  const stages=['جديد','تم التواصل','معاينة','تم الاتفاق'];
+  const pipeline=(rows,index)=>stages.map(st=>{
+    const count=rows.filter(r=>(r.Status||'جديد')===st).length;
+    return `<button type="button" class="pipe-item" data-pipe="${st}" data-section="${index}"><span>${esc(opt(st))}</span><b>${count}</b></button>`;
+  }).join('');
 
   // Top Areas from active listings
   const areaMap=new Map();
@@ -776,14 +915,22 @@ function draw(){
   const topAreas=[...areaMap.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
   const areaMax=topAreas.length?topAreas[0][1]:1;
 
-  // Latest 3 items
-  const recent=[
-    ...D.listings.map(r=>({ts:r.message_time,cls:'s1',tabIdx:0,title:[r.property_type||t('وحدة','Listing'),r.area||r.city].filter(Boolean).join(' • '),sub:opt(String(r.deal_type||''))})),
-    ...D.tenants.map(r=>({ts:r.Timestamp,cls:'s2',tabIdx:2,title:[r.Name||t('عميل','Tenant'),r.Unit].filter(Boolean).join(' • '),sub:opt(String(r.Status||'جديد'))})),
-    ...D.owners.map(r=>({ts:r.Timestamp,cls:'s3',tabIdx:3,title:[r.Owner_Name||t('مالك','Owner'),r.Project||r.Property_Type].filter(Boolean).join(' • '),sub:opt(String(r.Status||'جديد'))}))
-  ].filter(x=>x.ts&&!isNaN(new Date(x.ts)))
-   .sort((a,b)=>new Date(b.ts)-new Date(a.ts))
-   .slice(0,3);
+  // Keep just the newest three candidates, without sorting the full snapshot.
+  const recent=[];
+  for(const [rows,key,,cls,tabIdx] of sets){
+    for(const r of rows){
+      if(!r[key])continue;
+      const ts=new Date(r[key]).getTime();
+      if(!Number.isFinite(ts)||(recent.length===3&&ts<=recent[2].ts))continue;
+      const title=tabIdx===0?[r.property_type||t('وحدة','Listing'),r.area||r.city]:
+        tabIdx===2?[r.Name||t('عميل','Tenant'),r.Unit]:
+        [r.Owner_Name||t('مالك','Owner'),r.Project||r.Property_Type];
+      recent.push({ts,cls,tabIdx,title:title.filter(Boolean).join(' • '),
+        sub:opt(String(tabIdx===0?r.deal_type||'':r.Status||'جديد'))});
+      recent.sort((a,b)=>b.ts-a.ts);
+      if(recent.length>3)recent.pop();
+    }
+  }
 
   $('charts').innerHTML=`
   <div class="chart-card">
@@ -794,8 +941,7 @@ function draw(){
         <button type="button" data-days="14" class="${chartDays===14?'on':''}">${t('14 يوم','14 days')}</button>
       </div>
     </div>
-    <svg class="plot" viewBox="0 0 ${W} ${H}">${grid}${bars}</svg>
-    ${detail}
+    <div class="plot-wrap"><svg class="plot" viewBox="0 0 ${W} ${H}">${grid}${bars}</svg></div>
     <div class="chart-legend">${sets.map(x=>`<span><i class="legend-dot ${x[3]}"></i>${x[2]}</span>`).join('')}</div>
   </div>
 
@@ -840,19 +986,24 @@ function draw(){
     </div>
     `:`<div class="chart-empty">${t('لا توجد وحدات لعرض توزيعها','No listings to show yet')}</div>`}
 
+  </div>
+  <div class="chart-card">
+    ${detail}
+  </div>
+  <div class="chart-card">
     <div class="card-sec">
       <div class="sec-head">
         ${t('متابعة الطلبات والملاك','Follow-up pipeline')}
         <span>${t('اضغط للتصفية','Click to filter')}</span>
       </div>
-      <div class="pipe-grid">
-        <button type="button" class="pipe-item" data-pipe="جديد"><span>${t('جديد','New')}</span><b>${stCount('جديد')}</b></button>
-        <button type="button" class="pipe-item" data-pipe="تم التواصل"><span>${t('تم التواصل','Contacted')}</span><b>${stCount('تم التواصل')}</b></button>
-        <button type="button" class="pipe-item" data-pipe="معاينة"><span>${t('معاينة','Viewing')}</span><b>${stCount('معاينة')}</b></button>
-        <button type="button" class="pipe-item win" data-pipe="تم الاتفاق"><span>${t('تم الاتفاق','Agreed')}</span><b>${stCount('تم الاتفاق')}</b></button>
-      </div>
+      <small>${t('طلبات المستأجرين','Tenant inquiries')}</small>
+      <div class="pipe-grid">${pipeline(D.tenants,2)}</div>
+      <small>${t('وحدات الملاك','Owner units')}</small>
+      <div class="pipe-grid">${pipeline(D.owners,3)}</div>
     </div>
 
+  </div>
+  <div class="chart-card areas">
     ${topAreas.length?`
     <div class="card-sec">
       <div class="sec-head">
@@ -865,7 +1016,7 @@ function draw(){
           <svg class="area-bar" viewBox="0 0 100 6" preserveAspectRatio="none"><rect class="s1" x="0" y="0" width="${Math.max(8,Math.round(cnt/areaMax*100))}" height="6" rx="3"/></svg>
         </div>`).join('')}
       </div>
-    </div>`:''}
+    </div>`:`<div class="chart-empty">${t('لا توجد مناطق مسجلة','No areas recorded')}</div>`}
 
     ${recent.length?`
     <div class="card-sec">
@@ -883,11 +1034,16 @@ function draw(){
           <span class="recent-time">${esc(fmtDate(new Date(r.ts),{day:'numeric',month:'numeric'}))}</span>
         </li>`).join('')}
       </ul>
-    </div>`:''}
+    </div>`:`<div class="chart-empty">${t('لا يوجد نشاط حديث','No recent activity')}</div>`}
   </div>`;
 
-  $('add').innerHTML=tab===0?`<button type="button" class="go" data-do="add">${IC.plus}<span>${t('إضافة وحدة','Add unit')}</span></button>`:'';
-  renderList();
+  const plot=$('charts').querySelector('.plot-wrap');
+  if(overview&&plot)plot.scrollLeft=plot.scrollWidth*(sel+.5)/chartDays-plot.clientWidth/2;
+  $('charts').querySelectorAll('[data-jump]').forEach(el=>{
+    el.tabIndex=0;
+    el.setAttribute('role','button');
+  });
+
 }
 
 function form(title,sheet,val,done){
@@ -916,16 +1072,11 @@ $('charts').addEventListener('click',e=>{
   const pipe=e.target.closest('[data-pipe]');
   if(pipe){
     const st=pipe.dataset.pipe;
-    const inTen=D.tenants.some(r=>(r.Status||'جديد')===st);
-    const inOwn=D.owners.some(r=>(r.Status||'جديد')===st);
-    tab=!inTen&&inOwn?3:2;
-    statusFilter=st;
-    draw();
-    $('work-head').scrollIntoView({behavior:'smooth'});
+    navigate(+pipe.dataset.section,st);
     return;
   }
   const jump=e.target.closest('[data-jump]');
-  if(jump){tab=+jump.dataset.jump;statusFilter='all';draw();$('work-head').scrollIntoView({behavior:'smooth'});return}
+  if(jump){navigate(+jump.dataset.jump);return}
   const g=e.target.closest('[data-day]');
   if(g){
     sel=+g.dataset.day;
@@ -936,6 +1087,8 @@ $('charts').addEventListener('click',e=>{
 });
 $('charts').onkeydown=e=>{
   if(e.key==='Enter'||e.key===' '){
+    const item=e.target.closest('[data-jump]');
+    if(item){e.preventDefault();item.click();return}
     const g=e.target.closest('[data-day]');
     if(g){e.preventDefault();sel=+g.dataset.day;draw();const t2=$('charts').querySelector(`[data-day="${sel}"]`);if(t2)t2.focus({preventScroll:true})}
   }
@@ -960,13 +1113,26 @@ document.addEventListener('click',async e=>{
     $('pw-toggle').innerHTML=$('key').type==='password'?IC.eye:IC.eyeOff;
     return;
   }
-  if(b.id==='q-clear'){$('q').value='';renderList();$('q').focus();return}
+  if(b.dataset.page){
+    if(pendingSearch){refreshResults();return}
+    page=Number(b.dataset.page);
+    renderPage();
+    window.scrollTo(0,Math.max(0,$('paging').getBoundingClientRect().top+scrollY-document.querySelector('header').offsetHeight-10));
+    return;
+  }
+  if(b.id==='filters-toggle'){
+    $('advanced').hidden=!$('advanced').hidden;
+    b.setAttribute('aria-expanded',String(!$('advanced').hidden));
+    return;
+  }
+  if(b.id==='reset-all'){resetCriteria();renderList();return}
+  if(b.id==='q-clear'){$('q').value='';refreshResults();$('q').focus();return}
   if(b.id==='view-grid'||b.id==='view-table'){
     view=b.id==='view-table'?'table':'grid';
     pref('re-view',view);
     $('view-grid').classList.toggle('on',view==='grid');
     $('view-table').classList.toggle('on',view==='table');
-    if(D)renderList();
+    if(D){if(pendingSearch)refreshResults();else renderPage()}
     return;
   }
   if(b.id==='export'){exportCsv();return}
@@ -979,13 +1145,16 @@ document.addEventListener('click',async e=>{
   }
 
   if(!D)return;
-  if(b.dataset.tab){tab=+b.dataset.tab;statusFilter='all';draw();return}
-  if(b.dataset.filter){statusFilter=b.dataset.filter;renderList();return}
+  if(b.dataset.tab){navigate(+b.dataset.tab);return}
+  if(b.dataset.filter){statusFilter=b.dataset.filter;
+    if(statusFilter==='removed')$('only-active').checked=false;
+    refreshResults();return}
 
   const sheet=T[tab][2];
   const r=shown[+b.dataset.i];
   const act=b.dataset.do;
 
+  if(act==='add')setMenu(false);
   if(act==='add')
     form(t('إضافة وحدة جديدة','Add new unit'),'Listings',{deal_type:'rent_offer',price_period:'monthly',price_unit:'total',status:'new'},data=>run({action:'add',sheet:'Listings',data},false,t('تمت إضافة الوحدة وحفظها','Unit added & saved')));
 
@@ -997,6 +1166,14 @@ document.addEventListener('click',async e=>{
       else toast(t('مفيش تعديلات جديدة','No changes detected'),'ok');
     });
 
+  if(act==='inspect'&&r){
+    const dialog=$('preview');
+    const keys=[...F[sheet],'wa_id','Timestamp','message_time','source_group','raw_text'];
+    $('facts').innerHTML=keys.filter(k=>r[k]!=null&&r[k]!=='').map(k=>
+      `<div><dt>${esc(lbl(k))}</dt><dd dir="auto">${esc(O[k]?opt(String(r[k])):r[k])}</dd></div>`).join('');
+    dialog.showModal();
+    return;
+  }
   if(act==='copy'&&r){
     try{
       await navigator.clipboard.writeText(summaryText(sheet,r));
@@ -1060,6 +1237,7 @@ document.addEventListener('click',async e=>{
     ingest:{row:D&&D.ingest,name:t('سحب الجروبات','group ingest')}
   }[b.id];
   if(sw&&sw.row){
+    setMenu(false);
     const next=sw.row.Value==='Active'?'Paused':'Active';
     const on=next==='Active';
     const label=(on?t('تشغيل ','Start '):t('إيقاف ','Pause '))+sw.name;
@@ -1073,14 +1251,26 @@ document.addEventListener('click',async e=>{
 });
 
 $('lang').onclick=()=>{lang=t('en','ar');pref('re-lang',lang);shell();if(D)draw()};
-$('sort').onchange=()=>{sortBy=$('sort').value;if(D)renderList()};
-$('q').oninput=()=>{if(D)renderList()};
+$('sort').onchange=()=>{sortBy=$('sort').value;refreshResults()};
+$('q').oninput=queueSearch;
+$('advanced').onsubmit=e=>{e.preventDefault();refreshResults()};
+$('advanced').oninput=e=>{
+  if(e.target.id==='only-active'&&statusFilter==='removed')statusFilter='all';
+  if(e.target.matches('select,[type=checkbox]'))refreshResults();
+  else queueSearch();
+};
+$('page-size').onchange=()=>{
+  pageSize=Number($('page-size').value);
+  pref('re-page-size',pageSize);
+  page=1;
+  if(pendingSearch)refreshResults();else renderPage();
+};
 
 addEventListener('keydown',e=>{
-  if(!D||$('dlg').open||$('confirm-dlg').open)return;
+  if(!D||$('preview').open||$('dlg').open||$('confirm-dlg').open)return;
   const tag=(e.target&&e.target.tagName)||'';
   if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
-  if(e.key==='/'){e.preventDefault();$('q').focus()}
+  if(e.key==='/'){e.preventDefault();if(overview)navigate(0);$('q').focus()}
   if((e.key==='r'||e.key==='R')&&!e.ctrlKey&&!e.metaKey){e.preventDefault();run()}
 });
 

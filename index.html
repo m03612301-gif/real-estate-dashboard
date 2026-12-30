@@ -2,18 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://itzzzmaro.app.n8n.cloud; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://itzzzmaro.app.n8n.cloud; base-uri 'none'; form-action 'self'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <title>لوحة العقارات</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 <header>
+  <button id="menu" type="button" hidden aria-controls="side" aria-expanded="false" aria-label="القائمة / Menu"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <div class="brand">
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -30,8 +28,6 @@
   </div>
   <div id="head-meta" class="head-meta" hidden></div>
   <div class="head-acts">
-    <button id="bot" type="button" hidden></button>
-    <button id="ingest" type="button" hidden></button>
     <button id="reload" type="button" hidden></button>
     <button id="lang" type="button"></button>
     <button id="theme" type="button" aria-label="Toggle theme"></button>
@@ -42,19 +38,35 @@
 <main>
   <form id="login">
     <div class="intro">
-      <span class="brand-mark lg" aria-hidden="true">
-        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 23V10.5L12 7v16"/>
-          <path d="M12 23V5l11 4.5V23"/>
-          <path d="M3 23h22"/>
-          <path d="M15.5 11.5h4M15.5 15h4M15.5 18.5h4M8.5 13h.01M8.5 16.5h.01"/>
-        </svg>
-      </span>
-      <svg class="skyline" viewBox="0 0 360 180" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
-        <path d="M8 170h344M28 170V88h62v82M126 170V34l40-18 48 18v136M250 170V68h76v102"/>
-        <path d="M166 16V6M28 88l31-16 31 16M250 68h76l-10-12h-56z"/>
-        <path opacity=".6" d="M40 102h9v10h-9zM40 122h9v10h-9zM40 142h9v10h-9zM58 102h9v10h-9zM58 122h9v10h-9zM58 142h9v10h-9zM76 102h9v10h-9zM76 122h9v10h-9zM76 142h9v10h-9zM139 50h9v10h-9zM139 70h9v10h-9zM139 90h9v10h-9zM139 110h9v10h-9zM139 130h9v10h-9zM157 50h9v10h-9zM157 70h9v10h-9zM157 90h9v10h-9zM157 110h9v10h-9zM157 130h9v10h-9zM175 50h9v10h-9zM175 70h9v10h-9zM175 90h9v10h-9zM175 110h9v10h-9zM175 130h9v10h-9zM193 50h9v10h-9zM193 70h9v10h-9zM193 90h9v10h-9zM193 110h9v10h-9zM193 130h9v10h-9zM262 84h9v10h-9zM262 104h9v10h-9zM262 124h9v10h-9zM280 84h9v10h-9zM280 104h9v10h-9zM280 124h9v10h-9zM298 84h9v10h-9zM298 104h9v10h-9zM298 124h9v10h-9zM316 84h9v10h-9zM316 104h9v10h-9zM316 124h9v10h-9z"/>
-        <path opacity=".45" d="M8 178h344M8 174v8M126 174v8M214 174v8M352 174v8"/>
+      <svg class="villa" viewBox="0 0 540 340" aria-hidden="true">
+        <defs>
+          <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#75e0ca"/><stop offset="1" stop-color="#226a72"/></linearGradient>
+          <linearGradient id="glass"><stop stop-color="#326477"/><stop offset="1" stop-color="#102939"/></linearGradient>
+          <pattern id="wood" width="7" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="6" fill="#db9765"/><path d="M0 0v6" stroke="#94654a" stroke-width="3"/></pattern>
+          <g id="tree"><path d="M0 0v-75" stroke="#163a42" stroke-width="4"/><ellipse cy="-75" rx="15" ry="62" fill="#13635e"/><path d="M0 -137Q28 -20 0 -13Z" fill="#124949"/></g>
+        </defs>
+        <circle cx="279" cy="218" r="205" fill="url(#sky)"/>
+        <circle cx="394" cy="97" r="36" fill="#ffdfaa"/>
+        <path d="M0 260L165 162 345 221 540 148V340H0" fill="#246267"/>
+        <use href="#tree" x="453" y="285"/><use href="#tree" x="493" y="292"/>
+        <path fill="#102d3c" d="M0 294H540V340H0z"/>
+        <path d="M84 177L267 136 439 178V288L267 307 84 284Z" fill="#eceddb"/>
+        <path d="M267 151L439 178V288L267 307Z" fill="#99bcb7"/>
+        <path d="M108 192L245 173V292L108 279Z" fill="url(#glass)"/>
+        <path d="M285 186L411 199V280L285 293Z" fill="url(#wood)"/>
+        <path d="M313 208L361 210V285L313 290Z" fill="#173342"/>
+        <path d="M140 182V283M175 180V287M212 177V289" stroke="#9dcbc8" stroke-width="3"/>
+        <path d="M154 179V92L292 46 413 92V187Z" fill="#fcf7e7"/>
+        <path d="M292 46L413 92V187L292 170Z" fill="#adcac4"/>
+        <path d="M173 107L277 76V168L173 184Z" fill="url(#glass)"/>
+        <path d="M310 78L397 105V179L310 167Z" fill="url(#glass)"/>
+        <path d="M209 95V179M244 85V175M339 87V174M370 97V177" stroke="#b5dad3" stroke-width="3"/>
+        <path d="M63 186L267 150 454 182V200L267 171 63 204Z" fill="#fffaec"/>
+        <path d="M267 150L454 182V200L267 171Z" fill="#89aba8"/>
+        <path d="M65 205L267 172 454 201" fill="none" stroke="#fac381" stroke-width="3"/>
+        <path d="M55 290L267 309 458 290 540 305 272 339 0 306Z" fill="#518b89"/>
+        <path d="M56 301L264 319M113 315L240 327" stroke="#a1e1ce" stroke-width="2"/>
+        <use href="#tree" x="89" y="287"/><use href="#tree" x="48" y="296"/>
       </svg>
       <h2 data-t="لوحة العقارات|Real Estate Dashboard"></h2>
       <p data-t="الوحدات وطلبات العملاء ووحدات الملاك.|Listings, client requests and owner units."></p>
@@ -65,8 +77,8 @@
       </div>
     </div>
     <div class="fields">
-      <h3 data-t="تسجيل الدخول|Sign in"></h3>
-      <label for="key" data-t="كلمة المرور|Access key"></label>
+      <h3 data-t="أهلًا بعودتك|Welcome back"></h3>
+      <p data-t="سجّل دخولك لإدارة العقارات والطلبات|Sign in to manage your properties and inquiries"></p><label for="key" data-t="كلمة المرور|Access key"></label>
       <div class="pw-wrap">
         <input id="key" type="password" autocomplete="current-password" maxlength="200" required>
         <button id="pw-toggle" type="button" aria-label="Show password"></button>
@@ -78,13 +90,17 @@
   <p id="msg" role="status"></p>
 
   <section id="app" hidden>
-    <aside id="side">
+    <button id="shade" aria-label="إغلاق / Close"></button><aside id="side">
+      <button id="home" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-t="نظرة عامة|Overview"></span></button>
       <div class="side-label" data-t="الأقسام|Workspace"></div>
       <nav id="tabs"></nav>
+      <div id="automation"><div class="side-label" data-t="الأتمتة|Automation"></div>
+      <button id="bot" type="button" hidden></button><button id="ingest" type="button" hidden></button></div>
       <div id="side-foot"></div>
     </aside>
 
     <div id="dashboard">
+      <div id="overview">
       <div id="overview-head">
         <div>
           <h2 data-t="نظرة عامة|Overview"></h2>
@@ -94,9 +110,10 @@
       </div>
 
       <div id="bento"></div>
-      <div id="charts"></div>
+      <div id="charts"></div></div>
 
-      <section class="workspace-sec">
+      <section id="records" class="workspace-sec" hidden>
+        <h2 id="section-name"></h2>
         <div id="work-head">
           <div class="work-left">
             <div id="add"></div>
@@ -117,7 +134,25 @@
             <button id="export" type="button"></button>
           </div>
         </div>
-        <div id="chips-bar" class="chips-bar"></div>
+        <div class="filter-line">
+          <div id="chips-bar" class="chips-bar"></div>
+          <button id="filters-toggle" aria-controls="advanced" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6m4 0h8M3 17h11m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg><span data-t="فلاتر إضافية|More filters"></span><b id="filter-total"></b></button>
+          <button id="reset-all" data-t="مسح الكل|Reset all"></button>
+        </div>
+        <form id="advanced" hidden autocomplete="off">
+          <label id="place-wrap"><span data-t="المنطقة أو المشروع|Area or project"></span><input id="place" type="search"></label>
+          <label><span data-t="نوع الوحدة|Property type"></span><input id="kind" type="search"></label>
+          <fieldset><legend id="budget-label"></legend><input id="minimum" inputmode="decimal" aria-label="من / Min"><span>–</span><input id="maximum" inputmode="decimal" aria-label="إلى / Max"></fieldset>
+          <label id="rooms-wrap"><span data-t="عدد الغرف|Bedrooms"></span><select id="rooms"><option value="" data-t="الكل|Any"></option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option></select></label>
+          <label id="active-wrap"><input type="checkbox" id="only-active"><span data-t="النشطة فقط|Active only"></span></label>
+          <small id="range-error" role="alert" hidden data-t="اكتب أرقام صحيحة وخلي الحد الأدنى أقل من أو يساوي الحد الأعلى.|Enter valid numbers with the minimum at or below the maximum."></small>
+        </form>
+        <div id="paging">
+          <span id="range" aria-live="polite"></span>
+          <label><select id="page-size"><option>12</option><option>24</option><option>48</option><option>96</option></select> <span data-t="لكل صفحة|per page"></span></label>
+          <nav id="page-nav" aria-label="الصفحات / Pages"></nav>
+        </div>
+
         <div id="list"></div>
         <div id="list-foot" class="list-foot"></div>
       </section>
@@ -125,6 +160,7 @@
   </section>
 </main>
 
+<dialog id="preview"><form method="dialog" class="dlg-head"><h3 data-t="تفاصيل السجل|Record details"></h3><button aria-label="Close">×</button></form><dl id="facts"></dl></dialog>
 <dialog id="dlg">
   <form method="dialog" id="f">
     <div class="dlg-head">
@@ -152,6 +188,6 @@
 
 <div id="toast-box" aria-live="polite"></div>
 
-<script src="app.js?v=11"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
